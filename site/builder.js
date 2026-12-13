@@ -12,7 +12,7 @@ import {
   bundle,
   maxBytes,
 } from './variants.js';
-import { repo } from './community.js';
+import { repo, reactionLink } from './community.js';
 import { showTransfer } from './transfer.js';
 import { projects } from './projects.js';
 import { cell, samples, themeStyle, escape, icon, tracks } from './preview.js';
@@ -29,6 +29,8 @@ const textParts = ['title', 'artist', 'album', 'text', 'heading'];
 const bars = ['timeline', 'seek'];
 const history = [],
   future = [];
+const published = new Map();
+let originKey = null;
 const templates = new Map(),
   themes = new Map();
 let target = phone(false),
@@ -79,6 +81,7 @@ function persist() {
         project,
         phone: model,
         theme: $('#theme').value,
+        origin: originKey,
         revision: 3,
       }),
     );
@@ -90,10 +93,21 @@ function persist() {
   }
 }
 function snapshot() {
-  return { layout, variants, target, model, selected, cover, project, theme: $('#theme').value };
+  return {
+    layout,
+    variants,
+    target,
+    model,
+    selected,
+    cover,
+    project,
+    origin: originKey,
+    theme: $('#theme').value,
+  };
 }
 function restore(state) {
   variants = state.variants;
+  originKey = templates.has(state.origin) ? state.origin : null;
   target = state.target;
   wide = isWide(target);
   model = deviceModel(target, state.model || model);
@@ -114,7 +128,7 @@ function commit(
   theme = $('#theme').value,
   key = target,
   group,
-  nextModel = model,
+  origin = originKey,
 ) {
   try {
     if (next.sections.length) encode(next);
@@ -137,7 +151,8 @@ function commit(
     layout: next,
     variants: layouts,
     target: key,
-    model: nextModel,
+    model,
+    origin,
     selected: id,
     cover: sample,
     project: ref,
@@ -167,7 +182,7 @@ function startLayout(data, key = target, ref = null) {
   const group = data.variants;
   if (!resolve(group, key)) key = first(group) || key;
   const next = group[resolve(group, key)] || blank();
-  commit(next, selection(next), data.cover, ref, data.theme, key, group);
+  commit(next, selection(next), data.cover, ref, data.theme, key, group, data.origin ?? null);
 }
 function selection(data) {
   return data.sections.find((s) => s.id === 'player-title')?.id || data.sections[0]?.id || '';
@@ -287,7 +302,7 @@ $('#variantAction').onclick = () => {
   }
   const group = { ...variants };
   delete group[target];
-  startLayout({ variants: group, cover }, target, project);
+  startLayout({ variants: group, cover, origin: originKey }, target, project);
 };
 function renderVariants() {
   const keys = targets.filter((key) => variants[key]);
@@ -412,6 +427,7 @@ function saveDialog() {
       const saved = projects(localStorage).save(
         {
           name: name.value,
+          origin: originKey,
           variants,
           target: resolve(variants, target) ? target : first(variants),
           cover,
@@ -570,7 +586,7 @@ function paintTile(el, s) {
       (s.showDuration ?? true) ? samples.duration : '',
       s.showRemaining ? samples.remaining : '',
     ].filter(Boolean);
-    if (times.length)
+    if (times.length && !el.querySelector('.times'))
       el.insertAdjacentHTML(
         'beforeend',
         '<span class="times">' + times.map((t) => '<span>' + t + '</span>').join('') + '</span>',
@@ -578,12 +594,12 @@ function paintTile(el, s) {
   } else if (key === 'rating') {
     el.style.fontSize = (s.iconSize ?? 22) / 3.6 + unit;
     el.style.color = 'var(--accent)';
-  } else if (el.querySelector('svg')) {
+  } else if (key !== 'artwork' && el.querySelector('svg')) {
     el.style.setProperty(
       '--iconSize',
       s.iconMode === 'fill' ? '100%' : (s.iconSize ?? (key === 'toggle' ? 34 : 22)) / 3.6 + unit,
     );
-    if (s.showLabel) {
+    if (s.showLabel && !el.classList.contains('labeled-key')) {
       el.style.flexDirection = s.labelPosition === 'above' ? 'column-reverse' : 'column';
       el.insertAdjacentHTML(
         'beforeend',
@@ -612,7 +628,21 @@ function choose(id) {
   highlight();
   properties();
 }
+function renderLikes() {
+  const source = published.get(originKey);
+  const theme = published.get($('#theme').value);
+  for (const [selector, design] of [
+    ['#layoutLike', source],
+    ['#themeLike', theme === source ? null : theme],
+  ]) {
+    const url = reactionLink(design);
+    $(selector).innerHTML = url
+      ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${icon('heart')}<span>Like ${escape(design.name)} on GitHub&nbsp;↗</span></a><small>Add a heart to the first post · ${design.likes ?? 0} ${design.likes === 1 ? 'like' : 'likes'}</small>`
+      : '';
+  }
+}
 function render() {
+  renderLikes();
   const sections = layout.sections;
   groupPresets();
   renderVariants();
@@ -657,7 +687,7 @@ function render() {
 
   device.style.cssText = themeStyle(themes.get($('#theme').value));
   device.dataset.phone = $('#phone').value;
-  canvas.innerHTML = sections.map((s) => cell(s, cover)).join('');
+  canvas.innerHTML = sections.map((s) => cell(s, cover, wide)).join('');
   sections.forEach((s, i) => paintTile(canvas.children[i], s));
   if (!sections.length)
     canvas.innerHTML = '<button class="empty">' + icon('plus') + 'Add your first element</button>';
@@ -1048,6 +1078,7 @@ async function start() {
         const theme = previews[d.id][d.versions.at(-1).version].theme;
         validateTheme(theme);
         themes.set(d.id, theme);
+        published.set(d.id, d);
         $('#theme').add(new Option(d.name, d.id));
       }
       if (d.kind === 'theme') continue;
@@ -1064,7 +1095,9 @@ async function start() {
           themes.set(theme, palette);
           $('#theme').add(new Option(d.name + ' · pack v' + version.version, theme));
         }
+        if (!d.archived) published.set(key, d);
         templates.set(key, {
+          origin: key,
           listed: !d.archived && version === d.versions.at(-1),
           variants: data,
           cover: d.cover,
@@ -1079,6 +1112,12 @@ async function start() {
 
   const fromGallery = templates.get(query.get('design') + '@' + query.get('v'));
   if (query.has('design') && !fromGallery) error = 'That gallery version is unavailable.';
+  if (draft && draft.origin === undefined && first(draft.variants)) {
+    draft.origin =
+      [...templates.values()].find(
+        (t) => JSON.stringify(draft.variants) === JSON.stringify(t.variants),
+      )?.origin || null;
+  }
   const starter = templates.values().next().value;
   const requested = query.get('target');
   const galleryKey =

@@ -35,6 +35,7 @@ export function projects(storage) {
       layout,
       cover,
       theme,
+      origin,
       wide = false,
       target = phone(wide),
       variants = { [target]: layout },
@@ -56,6 +57,7 @@ export function projects(storage) {
       target,
       cover,
       theme,
+      ...(origin ? { origin } : {}),
       wide: isWide(target),
     };
     storage.setItem(prefix + id, JSON.stringify(item));

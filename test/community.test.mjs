@@ -1,8 +1,9 @@
+import { preview } from '../site/preview.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateRawSync } from 'node:zlib';
 import { readCatalog } from '../scripts/catalog.mjs';
-import { creatorPath, profile, reportLink, repo } from '../site/community.js';
+import { reactionLink, creatorPath, profile, reportLink, repo } from '../site/community.js';
 import { qrPayload } from '../site/transfer.js';
 import qr from '../site/vendor/qr.js';
 import { newTile, blank } from '../site/editor.js';
@@ -73,4 +74,32 @@ test('gallery orientation is validated separately from portable layout data', ()
   const { assets, ...version } = versions[0];
   validateMetadata({ ...meta, versions: [version], orientation: 'landscape' });
   assert.throws(() => validateMetadata({ ...meta, versions: [version], orientation: 'anything' }));
+});
+
+test('reaction links use only a published issue number', () => {
+  assert.equal(reactionLink({ issue: 13 }), repo + '/issues/13');
+  for (const value of [undefined, 0, -1, '4/other'])
+    assert.equal(reactionLink({ issue: value }), null);
+});
+test('the preview distinguishes the three CD mechanisms and both orientations', () => {
+  const render = (id, wide = false) => {
+    const d = designs.find((d) => d.id === id);
+    const layout = d.versions[0].assets[wide ? 1 : 0].data;
+    return preview(d.cover, { layout, wide });
+  };
+  const portable = render('cd');
+  assert.match(portable, /oh-portable-housing/);
+  assert.match(portable, /oh-window-trim/);
+  assert.match(portable, /oh-compact-disc-mark/);
+  assert.match(portable, /key-recessed/);
+  assert.match(portable, /class="times"/);
+  assert.doesNotMatch(render('cd', true), /oh-portable-housing/);
+  assert.match(render('cd', true), /oh-window-trim/);
+  assert.match(render('clear-cd'), /oh-print/);
+  assert.match(render('studio-cd'), /oh-text/);
+  assert.doesNotMatch(render('studio-cd'), /oh-print|oh-window-trim/);
+  assert.match(render('portable-tape'), /oh-tape-badge/);
+  assert.doesNotMatch(render('portable-tape', true), /oh-tape-badge/);
+  assert.match(render('halo'), /oh-cropped/);
+  assert.doesNotMatch(render('turntable'), /oh-cropped|oh-full/);
 });

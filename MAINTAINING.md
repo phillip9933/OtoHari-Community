@@ -17,11 +17,15 @@ Inspect the changes, run the tests and local build, preview the design, then com
 
 The first set comes from OtoHari 1.8.0 at commit `a0e536e113cc53733c545d980a9ebf15d172da0d`. For each ID in `mobile/src/lib/player/mediaPresets.ts`, use `exportPlayerStyle(playerPreset(id, 'player'))` and check it with `importPlayerStyle`. For landscape presets use the same export with target `player-wide`, placing `layout-phone-landscape.json` beside `layout.json` in the same design revision. Both orientations use the same 30 × 40 grid. Keep orientation outside the app JSON. Use `presets` and `asTheme({ mode })` for dark, light and midnight from `mobile/src/lib/appearance/theme.ts`, with the palettes compiled by the mobile Vite config. System resolves to light or dark. Verify each theme with `readTheme`.
 
+The gallery and builder use a static adaptation of the app’s HardwareArtwork, CassetteDeck, Turntable and CdDeck components. To refresh the styles and textures from a reviewed local release tag, run `node scripts/import-hardware.mjs /path/to/OtoHari android-v1.8.0`. Check the matching markup in `site/hardware.js` and compare portrait and wide examples with the release. The published gallery uses the vendored files directly. The importer runs only during maintenance.
+
 Keep published files immutable. For app changes, add a version to the existing design. Keep the picker order in `scripts/catalog.mjs` in sync. The original samples in `archive/` retain their download files, reactions, bookmarks and links through `archive.json`. Their IDs remain reserved.
 
 ## Player styles and artwork requests
 
 The build derives `assets[].style` per layout from the actual artwork section using `site/styles.js`. The same rules group builder presets, including community packs. There is no style field to fill in on the submission form. New component art goes through the main app’s issue tracker via `#/artwork`. The link fills in the issue title and body. No artwork is embedded in layout files.
+
+Archived design reaction posts may be closed. Keep them in the repository so historical likes and links still work. The sync reads both open and closed issues by design ID.
 
 ## Profiles, reports and device variants
 

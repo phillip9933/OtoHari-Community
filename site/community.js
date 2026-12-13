@@ -1,4 +1,9 @@
 export const repo = 'https://github.com/phillip9933/OtoHari-Community';
+export function reactionLink(design) {
+  return Number.isSafeInteger(design?.issue) && design.issue > 0
+    ? repo + '/issues/' + design.issue
+    : null;
+}
 export const creatorKey = (design) => (design.ownerId ? String(design.ownerId) : 'otohari');
 export const creatorPath = (design) => '#/creator/' + creatorKey(design);
 

@@ -1,3 +1,4 @@
+import { hardware } from './hardware.js';
 const paths = {
   qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7v.2M6.5 6.5h.1M17.5 6.5h.1M6.5 17.5h.1',
   play: 'M6 3l15 9-15 9Z',
@@ -68,19 +69,6 @@ export const tracks = {
   amber: ['Rewind', 'Eastside Trio'],
   night: ['Moonlit', 'Harbor Club'],
 };
-function artwork(s, cover) {
-  const img = '<img alt="" src="art/' + cover + '.svg">';
-  const style = s.artworkStyle;
-  if (!style || style === 'cover') return img;
-  const [track, artist] = tracks[cover];
-  const label = `<span class="print">${track}<br>${artist}</span>`;
-  if (style === 'cassette')
-    return `<div class="machine tape ${s.cassetteDesign || 'original'} ${s.mediaOrientation || 'horizontal'}">
-    <div class="tape-shell">${s.mediaLabel === 'track' ? label : img}<div class="reels"><i></i><i></i></div></div></div>`;
-  if (style === 'cd')
-    return `<div class="machine disc ${s.cdDesign || 'clear'}"><div class="platter">${img}${s.mediaLabel === 'track' ? label : ''}</div></div>`;
-  return `<div class="machine record ${s.deckDesign || 'classic'}"><div class="platter">${img}</div><i class="arm"></i></div>`;
-}
 export const samples = {
   album: 'Open Roads',
   heading: 'Now Playing',
@@ -91,14 +79,17 @@ export const samples = {
   count: '12',
   quality: 'FLAC · 24-bit · 48 kHz',
 };
-export function cell(s, cover) {
+export function cell(s, cover, wide = false) {
   const { x, y, w, h } = s.grid;
   let id = s.id.slice(7),
     content = '',
     cls = '';
   const [track, artist] = tracks[cover];
   if (id === 'artwork') {
-    content = artwork(s, cover);
+    content =
+      !s.artworkStyle || s.artworkStyle === 'cover'
+        ? '<img alt="" src="art/' + cover + '.svg">'
+        : hardware(s, cover, tracks[cover], wide);
     cls =
       (s.artworkBehind ? 'backdrop ' : '') +
       (s.artworkStyle && s.artworkStyle !== 'cover'
@@ -160,6 +151,20 @@ export function cell(s, cover) {
       ? icon(id)
       : '<small>' + escape(s.labelName || s.title || id) + '</small>';
   }
+  if (s.showLabel && s.labelName && content.startsWith('<svg')) {
+    cls += ' labeled-key' + (s.labelPosition === 'above' ? ' label-above' : '');
+    content += '<small>' + escape(s.labelName) + '</small>';
+  }
+  if (s.seekStyle === 'lcd') {
+    const times = [
+      s.showElapsed === false ? '' : samples.elapsed,
+      s.showDuration === false ? '' : samples.duration,
+      s.showRemaining ? samples.remaining : '',
+    ].filter(Boolean);
+    if (times.length)
+      content +=
+        '<span class="times">' + times.map((t) => '<span>' + t + '</span>').join('') + '</span>';
+  }
   if (s.infoStyle) cls += ' info-' + s.infoStyle;
   let style = '';
   if (s.buttonStyle && s.buttonStyle !== 'outline') {
@@ -201,7 +206,7 @@ export function preview(cover, { theme, layout, wide, target = '' }) {
   const colors = theme?.colors;
   const style = themeStyle(theme);
   const inner = layout
-    ? '<div class="canvas">' + layout.sections.map((s) => cell(s, cover)).join('') + '</div>'
+    ? '<div class="canvas">' + layout.sections.map((s) => cell(s, cover, wide)).join('') + '</div>'
     : '<div class="library"><strong>Library</strong><img alt="" src="art/' +
       cover +
       '.svg"><b>' +

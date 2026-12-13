@@ -7,6 +7,7 @@ import {
   creatorPath,
   profile,
   reportLink,
+  reactionLink,
   appIssues,
   components,
   artworkRequest,
@@ -29,12 +30,16 @@ try {
   saved = new Set(JSON.parse(localStorage.getItem('otohari-saved') || '[]'));
 } catch {}
 for (const i of document.querySelectorAll('[data-icon]')) i.outerHTML = icon(i.dataset.icon);
-function numbers(d) {
+function numbers(d, interactive = false) {
+  const url = interactive && reactionLink(d);
+  const heart = icon('heart') + (d.likes ?? 0);
+  const likes = url
+    ? `<a class="like" target="_blank" rel="noopener noreferrer" href="${url}" title="Like on GitHub · Add a heart to the first post" aria-label="Like ${escape(d.name)} on GitHub · ${d.likes ?? 0} likes">${heart}</a>`
+    : `<span title="Likes">${heart}</span>`;
   return (
-    '<span class="numbers"><span title="Likes">' +
-    icon('heart') +
-    (d.likes ?? 0) +
-    '</span><span title="File downloads across versions">' +
+    '<span class="numbers">' +
+    likes +
+    '<span title="File downloads across versions">' +
     icon('download') +
     (d.downloads ?? 0) +
     '</span></span>'
@@ -143,7 +148,7 @@ function render() {
     <button class="open" data-open="${d.id}" data-device="${selected.get(d.id) || 'all'}">${card(d, selected.get(d.id))}
     <span class="cardTitle">${escape(d.name)}</span></button>
     <button class="save" aria-label="Save ${escape(d.name)}" data-save="${d.id}" aria-pressed="${saved.has(d.id)}">${icon('bookmark')}</button>
-    <div class="by"><span>${byline(d)}</span>${numbers(d)}</div>
+    <div class="by"><span>${byline(d)}</span>${numbers(d, true)}</div>
   </article>`,
     )
     .join('');
@@ -251,7 +256,7 @@ function detail(d, v = latest(d), requested) {
         `<a class="button primary" href="${escape(a.url)}" download="${a.name}">${icon('download')} Download ${a.target ? devices[source] : 'theme'}</a>`,
     )
     .join('');
-  const liked = d.issue ? link(repo + '/issues/' + d.issue, icon('heart') + 'Like on GitHub') : '';
+  const liked = reactionLink(d) ? link(reactionLink(d), icon('heart') + 'Like on GitHub') : '';
   show(`<div class="detail">${html}
   <div class="info"><small>${labels[d.kind]}${source ? ' · ' + playerStyle(layouts[source]) : ''} · ${byline(d)}</small>
   <h2 id="heading">${escape(d.name)}</h2>${numbers(d)}<p>${escape(d.description)}</p>

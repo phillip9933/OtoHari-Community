@@ -40,7 +40,7 @@ Open **Submit a design** in the gallery or use the [GitHub submission form](http
 
 Open **My submissions** in the gallery to sign in on GitHub and find published designs by username. Use [your issues](https://github.com/phillip9933/OtoHari-Community/issues?q=is%3Aissue%20author%3A%40me) to track your requests and edit pending submissions. To update a published design, open its page, choose **Submit an edit or new version**, and use your original GitHub account. Describe the change and attach any replacement files. For edits to the name or description alone, enter “unchanged” in Files. Each approved revision keeps the original link, likes and download history. The original link always opens the latest version. Select a version before choosing **Copy link** to share that specific revision.
 
-Use the heart reaction on the linked GitHub post to like a design. Bookmarks stay in your browser. The download counter adds up file downloads across versions. Downloading both files in a pack counts twice. Previews, QR transfers and theme copies use separate data and do not increment downloads. Counts refresh on publication and about every two hours.
+Choose the heart on a gallery card or the **Like on GitHub** link beside a starting layout or preview theme in the builder. Add a heart reaction to the first post on GitHub to cast your like. A pack shares one post. When editing a private copy, the like goes to the named original. Local drafts do not have their own public like count. Bookmarks stay in your browser. The download counter adds up file downloads across versions. Downloading both files in a pack counts twice. Previews, QR transfers and theme copies use separate data and do not increment downloads. Counts refresh on publication and about every two hours.
 
 ## Import a design
 
@@ -63,3 +63,8 @@ Visit http://127.0.0.1:8842/. Local builds use local downloads and omit live rea
 The OtoHari logo uses outlined Adwaita Sans lettering. The [font license](site/adwaita-sans-OFL.txt) accompanies it.
 
 The browser uses the locally bundled encoder from qr 0.7.2 by Paul Miller. See its [MIT license](site/vendor/qr-LICENSE.txt).
+
+
+## Preview credits
+
+The static player artwork uses [OtoHari 1.8.0 components](https://github.com/phillip9933/OtoHari/tree/android-v1.8.0/mobile/src/lib/player) adapted for gallery thumbnails and the builder. See the [preview source](site/hardware.js), [styles and assets](site/vendor/otohari), [import script](scripts/import-hardware.mjs) and [upstream license](site/vendor/otohari/LICENSE). The Compact Disc Digital Audio mark retains its original source credit in the SVG.
