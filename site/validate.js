@@ -1,4 +1,6 @@
-import assert from 'node:assert/strict';
+function assert(condition, message = 'Invalid design data') {
+  if (!condition) throw new Error(message);
+}
 
 const fields = (s) => s.split(' ');
 const options = {

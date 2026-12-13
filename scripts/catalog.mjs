@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, lstatSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { parseFile, validateMetadata } from './validate.mjs';
+import { parseFile, validateMetadata } from '../site/validate.js';
 
 export const repo = 'phillip9933/OtoHari-Community';
 export const home = 'https://phillip9933.github.io/OtoHari-Community/';

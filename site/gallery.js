@@ -116,7 +116,7 @@ function detail(d, v = latest(d)) {
     )
     .join('')}</select></label>
   <small>${escape(v.notes)}</small>
-  <div class="actions">${buttons}${liked}<button class="button" id="copy">Copy link</button></div>
+  <div class="actions">${d.kind === 'theme' ? '' : '<a class="button" href="builder.html?design=' + d.id + '&amp;v=' + v.version + '">Customize layout</a>'}${buttons}${liked}<button class="button" id="copy">Copy link</button></div>
   ${liked ? '<small>React with a heart on the first post. Counts refresh periodically.</small>' : ''}
   <small>Illustrative preview with sample music. Appearance varies by device.</small>
   <button id="instructions">How to import →</button>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101112" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Now Playing builder · OtoHari</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="gallery.css" />
+    <link rel="stylesheet" href="builder.css" />
+    <script type="module" src="builder.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="./" title="Back to gallery"
+        ><img src="logo.svg" alt="OtoHari gallery"
+      /></a>
+      <h1>Now Playing builder <small>Beta</small></h1>
+      <nav>
+        <a href="./">Gallery</a>
+        <button id="import"><i data-icon="upload"></i>Import</button>
+        <input id="file" type="file" accept=".json,application/json" hidden />
+        <button class="primary" id="export" disabled>
+          <i data-icon="download"></i>Export JSON
+        </button>
+      </nav>
+    </header>
+    <main>
+      <aside class="left">
+        <label class="heading" for="preset">Starting layout</label>
+        <select id="preset">
+          <option value="">Load a template…</option>
+          <option value="blank">Blank canvas</option>
+        </select>
+        <div class="row">
+          <h2>Elements <span id="count"></span></h2>
+          <button class="add" id="add"><i data-icon="plus"></i>Add</button>
+        </div>
+        <div id="layers"></div>
+        <p class="hint">
+          Drag to move. Pull a corner to resize. Use arrow keys to nudge, or Shift + arrows to
+          resize.
+        </p>
+      </aside>
+      <section class="work" aria-label="Layout editor">
+        <div class="tools">
+          <button id="undo" aria-label="Undo" title="Undo (Ctrl or Cmd + Z)">
+            <i data-icon="undo"></i>
+          </button>
+          <button id="redo" aria-label="Redo" title="Redo (Ctrl or Cmd + Shift + Z)">
+            <i data-icon="redo"></i>
+          </button>
+          <span></span>
+          <button id="grid" aria-pressed="false">Grid</button>
+          <button id="preview" aria-pressed="false"><i data-icon="eye"></i>Preview</button>
+        </div>
+        <div class="workspace">
+          <div class="device ember">
+            <div class="minihead"><i data-icon="down"></i>NOW PLAYING<i data-icon="more"></i></div>
+            <div class="canvas" tabindex="0" aria-label="30 by 40 layout grid"></div>
+            <div class="homebar"></div>
+          </div>
+        </div>
+        <div class="readout"><span>30 × 40 grid</span><span id="saveStatus"></span></div>
+        <div role="status" id="message">Loading layouts…</div>
+      </section>
+      <aside class="right">
+        <div class="heading">Properties</div>
+        <div id="inspector"></div>
+        <section class="samples">
+          <h2>Sample music</h2>
+          <div id="covers"></div>
+          <p class="hint">
+            Sample artwork and colors appear only in the preview. Your phone uses its own music and
+            theme.
+          </p>
+        </section>
+        <button id="share">Share on GitHub ↗</button>
+      </aside>
+    </main>
+    <dialog aria-labelledby="modalHeading">
+      <button id="close" aria-label="Close"><i data-icon="close"></i></button>
+      <div id="modal"></div>
+    </dialog>
+  </body>
+</html>

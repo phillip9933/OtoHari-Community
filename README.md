@@ -4,6 +4,14 @@
 
 Anyone can browse, bookmark and download designs without signing in. You need a GitHub account to like a design, submit one or publish an update.
 
+## Build a Now Playing layout on desktop
+
+Open the [Now Playing builder beta](https://phillip9933.github.io/OtoHari-Community/builder.html) or select **Customize layout** on a player layout or pack. Start with a template, a blank canvas or a version 3 layout JSON file up to 64 KiB.
+
+Select an element in the list or on the player. Drag it to move it, drag any corner to resize it or enter grid coordinates in Properties. Arrow keys move one cell. Shift + arrows resize. Use Ctrl or Cmd + Z to undo and add Shift to redo. Red outlines mark overlapping tiles. Preview hides editing guides.
+
+The builder saves one draft in this browser. Export a JSON copy before switching projects or clearing browser data. Only the player layout is exported. The preview uses sample music and approximates phone rendering. Import the file on your phone to check the result. Building, importing and exporting work without signing in. Nothing is uploaded automatically.
+
 ## Share a design
 
 Open **Submit a design** in the gallery or use the [GitHub submission form](https://github.com/phillip9933/OtoHari-Community/issues/new?template=design.yml). Attach your layout JSON, theme JSON or both. GitHub submissions are public. Remove any personal details from your files before sharing them. Every submission gets a manual review. The starter designs use fictional tracks and original illustrations. Previews approximate the layout and may differ from your device.

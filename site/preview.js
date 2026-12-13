@@ -1,4 +1,17 @@
 const paths = {
+  undo: 'M3 11l6-6m-6 6 6 6M4 11h10q7 0 7 8',
+  redo: 'M21 11l-6-6m6 6-6 6m5-6H10q-7 0-7 8',
+  artwork: 'M3 3h18v18H3zM3 16l5-5 4 4 3-3 6 6M15 8h1',
+  title: 'M4 7V4h16v3M12 4v16m-4 0h8',
+  artist: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
+  timeline: 'M2 12h4m6 0h10M12 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  rating: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',
+  playlist: 'M3 5h14M3 11h9M3 17h8m4-1h7m-3.5-3.5v7',
+  sleep: 'M21 14A10 10 0 0 1 10 3a9 9 0 1 0 11 11Z',
+  levels: 'M3 11v2m4-6v10m5-15v20m5-16v12m4-8v4',
+  eye: 'M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  trash: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7',
+  upload: 'M12 15V2m-5 5 5-5 5 5M3 15v5q0 1 1 1h16q1 0 1-1v-5',
   plus: 'M5 12h14M12 5v14',
   close: 'M6 6l12 12M6 18L18 6',
   down: 'M5 9l7 7 7-7',
@@ -40,7 +53,7 @@ export const escape = (s) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-const tracks = {
+export const tracks = {
   ember: ['Solar Tide', 'Mira Vale'],
   blue: ['North Star', 'Tidal Arc'],
   green: ['Evergreen', 'Kiri & Co.'],
@@ -48,7 +61,7 @@ const tracks = {
   amber: ['Rewind', 'Eastside Trio'],
   night: ['Moonlit', 'Harbor Club'],
 };
-function cell(s, cover) {
+export function cell(s, cover) {
   const { x, y, w, h } = s.grid;
   let id = s.id.slice(7),
     content = '',

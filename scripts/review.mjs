@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { parseFile, validateMetadata } from './validate.mjs';
+import { parseFile, validateMetadata } from '../site/validate.js';
 import { repo, readCatalog } from './catalog.mjs';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';

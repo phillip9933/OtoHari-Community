@@ -666,3 +666,27 @@ h2 {
 .library small {
   opacity: 0.85;
 }
+.builder-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 580;
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .builder-link svg {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  nav {
+    gap: 10px;
+  }
+  .brand img {
+    width: 75px;
+  }
+  #submit {
+    padding: 9px 7px;
+  }
+}

@@ -6,7 +6,7 @@ import {
   validateTheme,
   parseFile,
   validateMetadata,
-} from '../scripts/validate.mjs';
+} from '../site/validate.js';
 import { verifyAsset } from '../scripts/github.mjs';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
