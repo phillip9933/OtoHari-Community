@@ -1067,3 +1067,55 @@ h2 {
   border-radius: 5px;
   background: #ffffff10;
 }
+
+/* Scope custom materials to the hardware inside the artwork. The surrounding
+   player, record label, disc, windows and control faces keep their own finish. */
+.canvas .custom-deck .artwork :is(.mechanism-frame, .portable-housing) {
+  --deck-texture: initial;
+  --body-top: color-mix(in srgb, var(--deck-color), white 22%);
+  --body-bottom: color-mix(in srgb, var(--deck-color), black 32%);
+  --deck-trim: color-mix(in srgb, var(--deck-color), white 45%);
+}
+.canvas .custom-deck .artwork .chassis.vertical[data-cassette-design='original'] {
+  background: linear-gradient(150deg, var(--body-top), var(--deck-color) 30%, var(--body-bottom));
+}
+.canvas .custom-deck .artwork .chassis[data-cassette-design='deck'] {
+  border-color: var(--deck-trim);
+  background:
+    repeating-linear-gradient(90deg, #fff1 0 1px, transparent 1px 3px),
+    linear-gradient(140deg, var(--body-top), var(--body-bottom) 48%, var(--body-top));
+}
+.canvas .custom-deck .artwork .chassis[data-cd-design='clear'] .lid {
+  border-color: var(--deck-trim);
+  background:
+    linear-gradient(130deg, #ffffff5c, transparent 32%, #ffffff16 70%, #0001),
+    linear-gradient(135deg, var(--body-top), var(--deck-color) 55%, var(--body-bottom));
+}
+.canvas .custom-tape .artwork .chassis .cassette {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2px, #fff1 2.5px, transparent 3px),
+    linear-gradient(160deg, #fff3, transparent 45%, #0004), var(--tape-color);
+}
+.canvas.fixed-grid
+  > .tile.knob-only
+  [data-section-id='player-volume']
+  > .content:has(.volume.rotary) {
+  background: none;
+  box-shadow: none;
+  border: none;
+  padding-inline: var(--field-padding, 0px);
+}
+.canvas .knob-only .volume.rotary {
+  --rotary-size: max(
+    4px,
+    min(
+      calc(var(--player-tile-width) - 2 * var(--field-padding, 0px)),
+      calc(var(--player-tile-height) - 2 * var(--field-padding, 0px)),
+      var(--dial-limit)
+    )
+  );
+}
+.canvas .knob-only .volume.rotary > span:not(.knob),
+.canvas .knob-only .field-caption {
+  display: none;
+}

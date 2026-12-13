@@ -14,7 +14,7 @@ import {
 } from './variants.js';
 import { likeButton } from './likes.js';
 import { repo } from './community.js';
-import { showTransfer } from './transfer.js';
+import { showTransfer, appearanceNote } from './transfer.js';
 import { projects } from './projects.js';
 import {
   deckKey,
@@ -24,7 +24,7 @@ import {
 } from './vendor/otohari/player.js';
 import { cells, observeScreen, playerAppearance, escape, icon, tracks } from './preview.js';
 import { blank, part, label, parts, fits, newTile, changeBox, encode } from './editor.js';
-import { covers, validateTheme, parseFile, playerIcons } from './validate.js';
+import { covers, validateTheme, parseFile, playerIcons, applicableAppearance } from './validate.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('.canvas'),
@@ -132,6 +132,9 @@ function restore(state) {
   persist();
   render();
 }
+function updateAppearance(changes) {
+  commit({ ...layout, appearance: { ...layout.appearance, ...changes } });
+}
 function commit(
   next,
   id = selected,
@@ -144,6 +147,12 @@ function commit(
   background = $('#background').value,
 ) {
   try {
+    // Clear overrides when an element changes type or is removed.
+    if (next.appearance && !group) {
+      const { appearance, ...base } = next;
+      const options = applicableAppearance(base, appearance);
+      next = Object.keys(options).length ? { ...base, appearance: options } : base;
+    }
     if (next.sections.length) encode(next);
   } catch (error) {
     message(error.message);
@@ -477,7 +486,7 @@ function saveDialog() {
     } catch (e) {
       $('#modal [role=alert]').textContent =
         e instanceof DOMException
-          ? 'Browser storage is unavailable or full. Export JSON to keep a copy.'
+          ? 'Browser storage is unavailable or full. Use Export all variants to keep a copy.'
           : e.message;
     }
   }
@@ -497,7 +506,7 @@ function library() {
   try {
     items = projects(localStorage).list();
   } catch {}
-  show(`<h2 id="modalHeading">My layouts</h2><p>${!items ? 'Browser storage is unavailable. Export JSON to save your work.' : items.length ? 'These copies live in this browser. Opening one replaces the working draft. Undo restores it.' : 'Use Save to keep a named layout in this browser.'}</p>
+  show(`<h2 id="modalHeading">My layouts</h2><p>${!items ? 'Browser storage is unavailable. Use Export all variants to save your work.' : items.length ? 'These copies live in this browser. Opening one replaces the working draft. Undo restores it.' : 'Use Save to keep a named layout in this browser.'}</p>
     ${(items || [])
       .map(
         (item, i) => `<div class="project">
@@ -590,6 +599,7 @@ function download(all = false, key = resolve(variants, target)) {
     const name = project?.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '');
     a.download = 'otohari-' + (name || 'player-layout') + '-' + (all ? 'variants' : key) + '.json';
     a.click();
+    if (!all && variants[key].appearance) message(appearanceNote(variants[key]));
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   } catch (error) {
     message(error.message);
@@ -598,21 +608,22 @@ function download(all = false, key = resolve(variants, target)) {
 $('#export').onclick = () => download();
 $('#share').onclick = () => {
   const keys = targets.filter((k) => variants[k]);
-  const multiple = keys.length > 1;
+  const useBundle = keys.length > 1 || keys.some((key) => variants[key].appearance);
   show(`<h2 id="modalHeading">Share your layout</h2><p>${keys.map((k) => labels[k]).join(' · ')}</p>
-    <p>Attach the exported JSON to Files on GitHub or paste the copied text. ${multiple ? 'The variants file is for the builder and gallery. Use Export JSON for a single player.' : 'Choose ' + labels[keys[0]] + ' in Layout target.'} Check custom text for personal information. Submissions are public and reviewed.</p>
-    <div class="actions"><button class="primary" id="copyLayout">Copy ${multiple ? 'variants' : 'layout'}</button><button class="button" id="saveFile">Export ${multiple ? 'all variants' : 'JSON'}</button><a id="submitLayout" target="_blank" rel="noopener">Open GitHub form ↗</a></div><p>Updating a published design? Use the edit link on its gallery page with the same GitHub account.</p>`);
+    <p>Attach the exported JSON to Files on GitHub or paste the copied text. ${useBundle ? 'The variants file keeps all device and appearance settings for the gallery.' : 'Choose ' + labels[keys[0]] + ' in Layout target.'} Check custom text for personal information. Submissions are public and reviewed.</p>
+    <div class="actions"><button class="primary" id="copyLayout">Copy ${useBundle ? 'variants' : 'layout'}</button><button class="button" id="saveFile">Export ${useBundle ? 'all variants' : 'JSON'}</button><a id="submitLayout" target="_blank" rel="noopener">Open GitHub form ↗</a></div><p>Updating a published design? Use the edit link on its gallery page with the same GitHub account.</p>`);
   const form = $('#submitLayout');
   const url = new URL(repo + '/issues/new?template=design.yml');
-  if (!multiple) url.searchParams.set('target', keys[0]);
+  if (!useBundle) url.searchParams.set('target', keys[0]);
   form.href = url.href;
-  $('#saveFile').onclick = multiple ? exportAll : () => download(false, keys[0]);
+  $('#saveFile').onclick = useBundle ? exportAll : () => download(false, keys[0]);
   $('#copyLayout').onclick = async (e) => {
     try {
-      await navigator.clipboard.writeText(multiple ? bundle(variants) : encode(variants[keys[0]]));
+      await navigator.clipboard.writeText(useBundle ? bundle(variants) : encode(variants[keys[0]]));
       e.target.textContent = 'Copied · paste in Files';
     } catch {
-      e.target.textContent = 'Copy unavailable · use Export JSON';
+      e.target.textContent =
+        'Copy unavailable · use ' + (useBundle ? 'Export all variants' : 'Export JSON');
     }
   };
 };
@@ -659,7 +670,7 @@ function render() {
   $('#count').textContent = sections.length;
   $('#save').disabled = $('#share').disabled = !first(variants);
   $('#export').disabled = !sections.length;
-  $('#export').title = 'Export current layout for OtoHari';
+  $('#export').title = appearanceNote(layout) || 'Export current layout for OtoHari';
   $('#undo').disabled = !history.length;
   $('#redo').disabled = !future.length;
   if (!sections.length && preview) {
@@ -844,7 +855,33 @@ function properties() {
   const sizing = (name) => select('iconMode', name, ['fixed', 'fill|Fill tile'], 'fixed');
   const color = (field, name, fallback) =>
     `<label>${name}<input type="color" data-field="${field}" value="${s[field] ?? fallback}"></label>`;
+  const customColor = (field, name) => {
+    const value = layout.appearance?.[field];
+    fields.push(
+      select(
+        field + 'Mode',
+        name,
+        ['auto|Original', 'custom|Custom'],
+        value ? 'custom' : 'auto',
+        value ? '' : 'full',
+      ),
+    );
+    if (value)
+      fields.push(
+        `<label>${value.toUpperCase()}<input type="color" aria-label="${name} color" data-field="${field}" value="${value}"></label>`,
+      );
+  };
   if (adjustableControl && s.rotary) {
+    if (key === 'volume')
+      fields.push(
+        select(
+          'knobOnly',
+          'Knob display',
+          ['standard|Standard', 'only|Knob only'],
+          layout.appearance?.knobOnly ? 'only' : 'standard',
+          'full',
+        ),
+      );
     size.push(sizing('Knob size'));
     if (s.iconMode !== 'fill')
       size.push(
@@ -919,6 +956,8 @@ function properties() {
           'full',
         ),
       );
+      if (['cassette', 'cd'].includes(s.artworkStyle)) customColor('deckColor', 'Player body');
+      if (s.artworkStyle === 'cassette') customColor('tapeColor', 'Tape shell');
       if (s.artworkStyle === 'cassette')
         fields.push(
           select('mediaOrientation', 'Orientation', ['horizontal', 'vertical'], 'horizontal'),
@@ -1095,6 +1134,8 @@ function properties() {
     playback.push(
       select('buttonHaptics', 'Haptics', ['|Default', 'soft', 'firm', 'off'], '', 'full'),
     );
+  if (layout.appearance && (key === 'artwork' || key === 'volume'))
+    fields.push(`<p class="hint full">${appearanceNote(layout)}</p>`);
   const section = (name, items, summary = '', expanded = false) =>
     items.length
       ? `<details data-group="${name}" ${(groupState.get(name) ?? expanded) ? 'open' : ''}><summary>${name}<small>${summary}</small></summary><div class="fields">${items.join('')}</div></details>`
@@ -1126,6 +1167,14 @@ function properties() {
       });
   $('#remove').onclick = remove;
 }
+// Preview the picker as it moves. Commit a single undo step on change.
+inspector.oninput = ({ target }) => {
+  const field = target.dataset.field;
+  if (field === 'deckColor' || field === 'tapeColor')
+    canvas
+      .querySelector('[data-id="player-artwork"]')
+      .style.setProperty(field === 'deckColor' ? '--deck-color' : '--tape-color', target.value);
+};
 inspector.onchange = (e) => {
   const input = e.target,
     key = input.dataset.field;
@@ -1149,7 +1198,14 @@ inspector.onchange = (e) => {
     patch({ artworkFinish: value, playerFinish: value });
   else if (key === 'icon' && value === 'none' && supportsButtonStyle(current().id))
     patch({ icon: value, showLabel: true });
-  else if (key === 'volumeStyle') patch({ rotary: value === 'rotary' });
+  else if (key === 'knobOnly') updateAppearance({ knobOnly: value === 'only' });
+  else if (key === 'deckColor' || key === 'tapeColor') updateAppearance({ [key]: value });
+  else if (key === 'deckColorMode' || key === 'tapeColorMode') {
+    const field = key.slice(0, -4);
+    updateAppearance({
+      [field]: value === 'custom' ? (field === 'deckColor' ? '#44749a' : '#963953') : undefined,
+    });
+  } else if (key === 'volumeStyle') patch({ rotary: value === 'rotary' });
   else if (key === 'seekStyle')
     patch(value === 'rotary' ? { rotary: true } : { rotary: false, seekStyle: value });
   else patch({ [key]: value === '' && input.tagName === 'SELECT' ? undefined : value });

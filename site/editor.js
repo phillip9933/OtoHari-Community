@@ -1,4 +1,4 @@
-import { validateLayout, backdrop } from './validate.js';
+import { validateLayout, validateAppearance, backdrop } from './validate.js';
 
 export const parts = {
   artwork: ['Artwork', 30, 20],
@@ -97,8 +97,10 @@ export function newTile(sections, key) {
   }
 }
 export function encode(layout) {
-  validateLayout(layout);
-  const json = JSON.stringify(layout);
+  const { appearance, ...appLayout } = layout;
+  validateLayout(appLayout);
+  if (appearance !== undefined) validateAppearance(appLayout, appearance);
+  const json = JSON.stringify(appLayout);
   if (new TextEncoder().encode(json).length > 65536)
     throw new Error('This layout is over 64 KiB. Remove a few items or shorten the text.');
   return json;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { encode } from '../site/editor.js';
 import { parseFile, validateMetadata } from '../site/validate.js';
 import { format, parseBundle, targets, phone } from '../site/variants.js';
 import { repo, readCatalog } from './catalog.mjs';
@@ -85,7 +86,7 @@ export function prepare(values, getIssue = fetchIssue) {
     cover: values.cover || current?.cover || 'blue',
     tags: values.tags ? values.tags.split(',') : current?.tags || [],
     versions: [
-      ...(current?.versions || []).map(({ version, date, notes }) => ({ version, date, notes })),
+      ...(current?.versions || []).map(({ assets, ...revision }) => revision),
       {
         version,
         date: new Date().toISOString().slice(0, 10),
@@ -96,7 +97,7 @@ export function prepare(values, getIssue = fetchIssue) {
       },
     ],
   };
-  validateMetadata(meta);
+  const appearance = { ...current?.versions.at(-1).appearance };
   const dir = 'designs/' + id;
   const supplied = (key) => pasted[key] || (values[key] && readFileSync(values[key]));
   const set = supplied('variants'),
@@ -109,8 +110,11 @@ export function prepare(values, getIssue = fetchIssue) {
   const priorTheme = previous.find((a) => a.role === 'theme');
   const theme = supplied('theme') || (priorTheme && readFileSync(priorTheme.path));
   if (set) {
-    for (const [key, layout] of Object.entries(parseBundle(set)))
-      layouts.set(key, Buffer.from(JSON.stringify(layout)));
+    for (const [key, layout] of Object.entries(parseBundle(set))) {
+      layouts.set(key, Buffer.from(encode(layout)));
+      if (layout.appearance) appearance[key] = layout.appearance;
+      else delete appearance[key];
+    }
   }
   if (single) {
     const orientation = (
@@ -127,6 +131,7 @@ export function prepare(values, getIssue = fetchIssue) {
         : phone(orientation === 'landscape'));
     assert(targets.includes(target), 'Choose a layout target');
     layouts.set(target, single);
+    delete appearance[target];
   }
   if (current)
     assert(
@@ -134,6 +139,8 @@ export function prepare(values, getIssue = fetchIssue) {
         (current.kind !== 'layout') === Boolean(theme),
       'Cannot change design type',
     );
+  if (Object.keys(appearance).length) meta.versions.at(-1).appearance = appearance;
+  validateMetadata(meta);
   const files = {};
   for (const [key, bytes] of layouts) {
     parseFile('layout', bytes);

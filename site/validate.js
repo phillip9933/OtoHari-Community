@@ -75,6 +75,34 @@ const only = (o, keys) =>
 const string = (s, n) => typeof s === 'string' && s.length <= n;
 const integer = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
 
+// Optional builder metadata lives outside the app's strict v3 layout.
+export function applicableAppearance({ sections }, options = {}) {
+  const style = sections.find((s) => s.id === 'player-artwork')?.artworkStyle;
+  const result = {};
+  if (['cassette', 'cd'].includes(style) && options.deckColor) result.deckColor = options.deckColor;
+  if (style === 'cassette' && options.tapeColor) result.tapeColor = options.tapeColor;
+  if (options.knobOnly && sections.some((s) => s.id === 'player-volume' && s.rotary))
+    result.knobOnly = true;
+  return result;
+}
+function checkOptions(options) {
+  only(options, fields('deckColor tapeColor knobOnly'));
+  assert(Object.keys(options).length, 'Missing appearance options');
+  for (const [key, value] of Object.entries(options))
+    assert(key === 'knobOnly' ? value === true : hex(value), 'Invalid ' + key);
+}
+export function validateAppearance(layout, options) {
+  checkOptions(options);
+  assert(
+    Object.keys(applicableAppearance(layout, options)).length === Object.keys(options).length,
+    'Appearance does not match the player elements',
+  );
+}
+export function validateAppearanceMap(map) {
+  assert(record(map) && Object.keys(map).length, 'Invalid device appearance');
+  for (const options of Object.values(map)) checkOptions(options);
+}
+
 export function validateLayout(data) {
   only(data, fields('format version sections'));
   assert(
@@ -175,7 +203,8 @@ export function validateMetadata(d) {
   if ('ownerId' in d) assert(Number.isSafeInteger(d.ownerId) && d.ownerId > 0);
   assert(Array.isArray(d.versions) && d.versions.length);
   d.versions.forEach((v, i) => {
-    only(v, fields('version date notes'));
+    only(v, fields('version date notes appearance'));
+    if ('appearance' in v) validateAppearanceMap(v.appearance);
     assert(
       v.version === i + 1 &&
         string(v.notes, 300) &&

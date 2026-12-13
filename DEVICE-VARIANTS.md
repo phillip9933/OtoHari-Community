@@ -45,3 +45,23 @@ The builder exports one JSON object with format `otohari-layout-variants`, versi
 Version 3 stores the whole-player finish in player-artwork.playerFinish (theme, frosted, graphite, silver, walnut), independent of artworkFinish. Honor each variant's value. A theme finish follows local theme and album backdrop settings. Builder preview theme, sample music and cover colors are local preferences. Preserve iconMode, iconSize, knobSize, grid, alignment, artwork, playback and color fields during edits.
 
 Catalog likes count repeat taps across the entire design, including any legacy GitHub hearts. Use likes directly for offline display. Optional niceId is a public web counter ID. Do not add legacyLikes again. Cards without an ID may still be awaiting registration. Keep the native library offline-capable. Use the gallery link for voting unless a native integration is separately approved.
+
+## Optional appearance settings
+
+Gallery revisions in schema 2 and builder variant files in version 1 can contain an optional `appearance` map. Each key must match a supplied layout target. Use the resolved source target for fallback previews. Keep the settings with that revision and device when saving offline or duplicating a layout. For example, a cassette layout with rotary volume could include this map alongside `layouts` in a builder backup.
+
+```json
+{
+  "appearance": {
+    "phone-portrait": {
+      "deckColor": "#228984",
+      "tapeColor": "#b53d64",
+      "knobOnly": true
+    }
+  }
+}
+```
+
+- `deckColor` colors the cassette or CD housing and lid, preserving the background, window, disc and label. `tapeColor` colors only the cassette shell. Both use six-digit sRGB hex with a leading `#`. Keep the original material when absent.
+- `knobOnly` can be `true` for rotary volume. Remove the plate, caption and percentage, center the dial with its markings, and retain the accessible volume value and hit area. Keep the standard presentation when absent.
+- Omit empty entries and clear settings on incompatible element changes. The current standalone v3 JSON and QR importers reject extra fields. Keep the map separate from those files and verify the original bytes before applying any overrides.

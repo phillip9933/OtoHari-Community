@@ -37,6 +37,8 @@ Reports use the separate `report.yml` form with the selected revision link. Revi
 
 The review tool reads **Layout target** for individual files. For older forms use `--target tablet-landscape` or another [target ID](DEVICE-VARIANTS.md) to override the default. A pasted variants file or `--variants /tmp/screens.json` supplies its own targets. Add `--theme /tmp/theme.json` for a pack. Omitted targets and the previous theme carry forward to a new revision. Check that the submitted screens match the creator’s intent before publication. Removing a published target requires deliberate removal from the new revision only.
 
+The review tool stores [custom player colors and knob display](DEVICE-VARIANTS.md#optional-appearance-settings) in the revision’s `appearance` map. Use the submitted variant file to retain these settings, even for one device. Replacing a target with plain app JSON resets its overrides. Check the preview and the unmodified v3 download separately.
+
 QR codes follow OtoHari’s `OTOHARI1:` format. Use compact v3 JSON, raw DEFLATE, then unpadded base64url, with a limit of 1,200 characters including the prefix. The bundled `site/vendor/qr.js` is the unmodified encoder from qr 0.7.2 with its MIT license. No external service receives drafts.
 
 ## Publishing

@@ -1,3 +1,4 @@
+import { validateAppearance } from './validate.js';
 import { renderTile } from './vendor/otohari/player.js';
 const paths = {
   qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7v.2M6.5 6.5h.1M17.5 6.5h.1M6.5 17.5h.1',
@@ -107,6 +108,8 @@ if (typeof customElements !== 'undefined')
     },
   );
 export function cells(layout, cover, wide = false, playing = false) {
+  const options = layout.appearance;
+  if (options) validateAppearance(layout, options);
   const [title, artist] = tracks[cover];
   const track = { title, artist, album: 'Open Roads' };
   const [first, ...others] = Object.entries(tracks)
@@ -119,7 +122,18 @@ export function cells(layout, cover, wide = false, playing = false) {
       const { x, y, w, h } = tile.grid;
       const backdrop = tile === art && tile.artworkBehind;
       const html = renderTile({ tile, art, cover, wide, track, queue, playing });
-      return `<div class="tile${backdrop ? ' backdrop' : ''}" style="grid-area:${[y + 1, x + 1, y + h + 1, x + w + 1].join('/')}">${html}</div>`;
+      let classes = backdrop ? ' backdrop' : '';
+      let style = '';
+      if (tile === art && options?.deckColor) {
+        classes += ' custom-deck';
+        style += '--deck-color:' + options.deckColor + ';';
+      }
+      if (tile === art && options?.tapeColor) {
+        classes += ' custom-tape';
+        style += '--tape-color:' + options.tapeColor + ';';
+      }
+      if (tile.id === 'player-volume' && options?.knobOnly) classes += ' knob-only';
+      return `<div class="tile${classes}" style="${style}grid-area:${[y + 1, x + 1, y + h + 1, x + w + 1].join('/')}">${html}</div>`;
     })
     .join('');
 }

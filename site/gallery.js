@@ -12,7 +12,7 @@ import {
   components,
   artworkRequest,
 } from './community.js';
-import { showTransfer } from './transfer.js';
+import { showTransfer, appearanceNote } from './transfer.js';
 const mySubmissions = repo + '/issues?q=is%3Aissue%20author%3A%40me';
 const dialog = $('dialog'),
   content = $('#content'),
@@ -273,6 +273,7 @@ function detail(d, v = latest(d), requested) {
     )
     .join('')}</select></label>
   <small>${escape(v.notes)}</small>
+  ${layouts?.[source]?.appearance ? `<p class="hint">${appearanceNote(layouts[source])}</p>` : ''}
   <div class="actions">${d.kind === 'theme' ? (v === latest(d) ? '<a class="button" href="builder.html?theme=' + d.id + '">Preview in builder</a>' : '') : '<a class="button" href="builder.html?design=' + d.id + '&amp;v=' + v.version + '&amp;target=' + target + '">Customize layout</a><button class="button" id="sendPhone">Send to phone</button>'}${buttons}${d.kind === 'layout' ? '' : '<button class="button" id="copyTheme">Copy theme JSON</button>'}<button class="button" id="copy">Copy link</button></div>
   ${d.niceId ? '<small>Tap the heart above to like this design. Each tap counts.</small>' : ''}
   <small>Illustrative preview with sample music. Appearance varies by device.</small>

@@ -3,7 +3,7 @@ import { playerStyle } from '../site/styles.js';
 import { phone, targets } from '../site/variants.js';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { parseFile, validateMetadata } from '../site/validate.js';
+import { parseFile, validateMetadata, validateAppearance } from '../site/validate.js';
 
 export const repo = 'phillip9933/OtoHari-Community';
 export const home = 'https://phillip9933.github.io/OtoHari-Community/';
@@ -62,10 +62,16 @@ export function readCatalog(root = 'designs') {
           .filter((key) => layouts.has(key))
           .map((target) => ({ target, name: layouts.get(target) }));
         if (files.includes('theme.json')) ordered.push({ name: 'theme.json' });
+        for (const key of Object.keys(v.appearance ?? {}))
+          assert(layouts.has(key), 'Missing layout for appearance');
         const assets = ordered.map(({ name, target }) => {
           const role = target ? 'layout' : 'theme',
             bytes = file(path + '/' + name);
           const data = parseFile(role, bytes);
+          if (target && v.appearance?.[target]) {
+            validateAppearance(data, v.appearance[target]);
+            data.appearance = v.appearance[target];
+          }
           return {
             role,
             ...(target ? { target, style: playerStyle(data).toLowerCase() } : {}),

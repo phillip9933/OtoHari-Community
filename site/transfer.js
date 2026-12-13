@@ -19,8 +19,21 @@ export async function qrPayload(layout) {
     );
   return payload;
 }
+export function appearanceNote(layout) {
+  const options = layout?.appearance;
+  if (!options) return '';
+  const names = [];
+  if (options.deckColor || options.tapeColor) names.push('custom player colors');
+  if (options.knobOnly) names.push('knob-only mode');
+  return (
+    'App JSON and QR omit ' +
+    names.join(' and ') +
+    '. Use Save or Export all variants in the builder to keep these settings.'
+  );
+}
 export async function showTransfer(container, layout, wide) {
   container.innerHTML = `<p>In Now Playing, open More actions → Edit player layout → <strong>${wide ? 'Wide' : 'Portrait'}</strong> → Layout library → Import → Photograph QR code. Review the layout, load it and choose Apply layout.</p>
+ ${layout.appearance ? `<p class="hint">${appearanceNote(layout)}</p>` : ''}
  <p role="status">Preparing QR code…</p>
  <canvas hidden aria-label="OtoHari layout QR code"></canvas>
  <button hidden class="button" type="button">Save QR image</button>

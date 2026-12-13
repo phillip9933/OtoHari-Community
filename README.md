@@ -24,6 +24,8 @@ Select an element in the list or on the player. Drag it to move it, drag any cor
 
 Select **Appearance** on a volume or seek element to switch styles. Use **Auto** on buttons to follow the deck’s default, or choose a specific style to override it. **Preview** shows the sample playing state, including supported animations. The web player is silent. Playback gestures and haptics run in the app.
 
+In **Artwork → Appearance**, set **Player body** to **Custom** to color a cassette or CD player independently of its background. Cassette layouts also have a **Tape shell** color. Select **Original** to restore each material. For a bare volume dial, choose **Volume → Rotary knob → Knob display → Knob only**. These options stay with each device variant in saved projects, builder backups and gallery submissions. The current app’s JSON and QR formats omit them.
+
 The builder autosaves the current draft. Use **Save** (Ctrl or Cmd + S) to name a layout, update it or save a separate copy. Open or delete saved copies under **My layouts**. These copies stay in this browser. Use **Export all variants** for a builder backup or submission. Use **Export JSON** for a single player layout. The preview uses sample music and approximates device rendering. Import the file on your phone to check the result. Building, importing and exporting work without signing in. Nothing is uploaded automatically.
 
 ## Send a layout to your phone
