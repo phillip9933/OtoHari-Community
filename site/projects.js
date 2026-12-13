@@ -35,6 +35,7 @@ export function projects(storage) {
       layout,
       cover,
       theme,
+      background = 'off',
       origin,
       wide = false,
       target = phone(wide),
@@ -57,6 +58,7 @@ export function projects(storage) {
       target,
       cover,
       theme,
+      background,
       ...(origin ? { origin } : {}),
       wide: isWide(target),
     };

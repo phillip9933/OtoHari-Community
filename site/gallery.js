@@ -1,3 +1,4 @@
+import { likeButton, restoreLikes } from './likes.js';
 import { labels as devices, targets, first, resolve, isWide } from './variants.js';
 import { preview, icon, escape } from './preview.js';
 const $ = (s) => document.querySelector(s);
@@ -7,7 +8,6 @@ import {
   creatorPath,
   profile,
   reportLink,
-  reactionLink,
   appIssues,
   components,
   artworkRequest,
@@ -31,11 +31,8 @@ try {
 } catch {}
 for (const i of document.querySelectorAll('[data-icon]')) i.outerHTML = icon(i.dataset.icon);
 function numbers(d, interactive = false) {
-  const url = interactive && reactionLink(d);
-  const heart = icon('heart') + (d.likes ?? 0);
-  const likes = url
-    ? `<a class="like" target="_blank" rel="noopener noreferrer" href="${url}" title="Like on GitHub · Add a heart to the first post" aria-label="Like ${escape(d.name)} on GitHub · ${d.likes ?? 0} likes">${heart}</a>`
-    : `<span title="Likes">${heart}</span>`;
+  const likes =
+    (interactive && likeButton(d)) || `<span title="Likes">${icon('heart')}${d.likes ?? 0}</span>`;
   return (
     '<span class="numbers">' +
     likes +
@@ -256,10 +253,9 @@ function detail(d, v = latest(d), requested) {
         `<a class="button primary" href="${escape(a.url)}" download="${a.name}">${icon('download')} Download ${a.target ? devices[source] : 'theme'}</a>`,
     )
     .join('');
-  const liked = reactionLink(d) ? link(reactionLink(d), icon('heart') + 'Like on GitHub') : '';
   show(`<div class="detail">${html}
   <div class="info"><small>${labels[d.kind]}${source ? ' · ' + playerStyle(layouts[source]) : ''} · ${byline(d)}</small>
-  <h2 id="heading">${escape(d.name)}</h2>${numbers(d)}<p>${escape(d.description)}</p>
+  <h2 id="heading">${escape(d.name)}</h2>${numbers(d, true)}<p>${escape(d.description)}</p>
   <small>${d.tags.map(escape).join(' · ')}</small>
   ${picker}<label>Version <select id="versions">${[...d.versions]
     .reverse()
@@ -277,8 +273,8 @@ function detail(d, v = latest(d), requested) {
     )
     .join('')}</select></label>
   <small>${escape(v.notes)}</small>
-  <div class="actions">${d.kind === 'theme' ? '' : '<a class="button" href="builder.html?design=' + d.id + '&amp;v=' + v.version + '&amp;target=' + target + '">Customize layout</a><button class="button" id="sendPhone">Send to phone</button>'}${buttons}${d.kind === 'layout' ? '' : '<button class="button" id="copyTheme">Copy theme JSON</button>'}${liked}<button class="button" id="copy">Copy link</button></div>
-  ${liked ? '<small>React with a heart on the first post. Counts refresh periodically.</small>' : ''}
+  <div class="actions">${d.kind === 'theme' ? (v === latest(d) ? '<a class="button" href="builder.html?theme=' + d.id + '">Preview in builder</a>' : '') : '<a class="button" href="builder.html?design=' + d.id + '&amp;v=' + v.version + '&amp;target=' + target + '">Customize layout</a><button class="button" id="sendPhone">Send to phone</button>'}${buttons}${d.kind === 'layout' ? '' : '<button class="button" id="copyTheme">Copy theme JSON</button>'}<button class="button" id="copy">Copy link</button></div>
+  ${d.niceId ? '<small>Tap the heart above to like this design. Each tap counts.</small>' : ''}
   <small>Illustrative preview with sample music. Appearance varies by device.</small>
   <div class="actions"><button id="instructions">How to import →</button><button id="report">Report a design</button></div>
   ${d.ownerId ? '<p><a href="' + escape(submission(d, source)) + '" target="_blank" rel="noopener">Submit an edit or new version ↗</a></p>' : ''}
@@ -346,7 +342,7 @@ function help(d, v, target) {
   <h3>Player layouts</h3><p>Use Send to phone for a QR code or download the layout JSON. In Now Playing, open More actions → Edit player layout. Select Portrait or Wide, then Layout library → Import → Photograph QR code or Choose layout file. Review the layout, choose Load into editor, then Apply layout.</p>
   <h3>App themes</h3><p>Choose Copy theme JSON, or open the downloaded file as text and copy it. In Settings → Appearance &amp; layout → Themes → Edit or share theme, paste it and choose Apply theme.</p>
   <p>Design packs include both files. You can use either one on its own. Save a copy of your current setup before replacing it.</p>
-  <h3>Likes and bookmarks</h3><p>Bookmarks stay in this browser. Heart reactions on the linked GitHub post count as public likes. Downloads count individual files across all versions, including repeat downloads. Using a QR code, copying a theme or opening a preview does not add to the download count.</p>
+  <h3>Likes and bookmarks</h3><p>Bookmarks stay in this browser. Tap a heart here or in the builder to like a published design. Each tap counts and cannot be undone. Nice receives the page address and your network request when you like a design. Totals refresh periodically. Downloads count individual files across all versions, including repeat downloads. Using a QR code, copying a theme or opening a preview does not add to the download count.</p>
   <h3>Creators and reports</h3><p>Select a creator’s name to see their published designs. To flag a problem, open the relevant version and choose Report a design. Reports go to a public GitHub issue for review.</p>
   <h3>Creator updates</h3><p>Use your GitHub account to submit designs. While a submission is under review, edit it in <a href="${mySubmissions}" target="_blank" rel="noopener">My submissions ↗</a>. Once published, choose <strong>Submit an edit or new version</strong> on the design page using the same account. We review every update.</p>
   ${d ? '<button class="primary" id="back">Back to design</button>' : ''}</div>`);
@@ -432,6 +428,7 @@ async function load() {
     return r.json();
   };
   [catalog, { previews }] = await Promise.all([get('catalog.json'), get('previews.json')]);
+  restoreLikes(catalog.designs);
   try {
     const archive = await get('archive.json');
     archived = archive.designs;

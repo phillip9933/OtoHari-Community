@@ -39,3 +39,9 @@ Each layout download is a regular droppedneedle-player-layout version 3 file, up
 Run `node scripts/build.mjs` here. Use `dist/catalog.json` and the relative URLs under `dist/files/` as fixtures. Classic v1 has the app’s two original arrangements. Its TV preview must select the landscape asset. Test a dedicated TV variant by adding a copy of a valid layout as layout-tv.json in a temporary fixture. The gallery link syntax is `#classic/v1/tv`. Download counts sum file downloads across targets and revisions.
 
 The builder exports one JSON object with format `otohari-layout-variants`, version 1 and a `layouts` object keyed by the target IDs above. Each value is an independent v3 layout object. This file is for backup and submission only. The review tool validates it, merges changes by target and publishes individual player files. A pack’s theme is submitted separately. Omitted targets carry forward on revision. Sample artwork, editor preferences and device simulations are local only.
+
+## Player appearance and community totals
+
+Version 3 stores the whole-player finish in player-artwork.playerFinish (theme, frosted, graphite, silver, walnut), independent of artworkFinish. Honor each variant's value. A theme finish follows local theme and album backdrop settings. Builder preview theme, sample music and cover colors are local preferences. Preserve iconMode, iconSize, knobSize, grid, alignment, artwork, playback and color fields during edits.
+
+Catalog likes count repeat taps across the entire design, including any legacy GitHub hearts. Use likes directly for offline display. Optional niceId is a public web counter ID. Do not add legacyLikes again. Cards without an ID may still be awaiting registration. Keep the native library offline-capable. Use the gallery link for voting unless a native integration is separately approved.

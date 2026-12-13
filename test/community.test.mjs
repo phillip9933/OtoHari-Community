@@ -1,9 +1,9 @@
-import { preview } from '../site/preview.js';
+import { preview, playerAppearance } from '../site/preview.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateRawSync } from 'node:zlib';
 import { readCatalog } from '../scripts/catalog.mjs';
-import { reactionLink, creatorPath, profile, reportLink, repo } from '../site/community.js';
+import { creatorPath, profile, reportLink, repo } from '../site/community.js';
 import { qrPayload } from '../site/transfer.js';
 import qr from '../site/vendor/qr.js';
 import { newTile, blank } from '../site/editor.js';
@@ -76,11 +76,6 @@ test('gallery orientation is validated separately from portable layout data', ()
   assert.throws(() => validateMetadata({ ...meta, versions: [version], orientation: 'anything' }));
 });
 
-test('reaction links use only a published issue number', () => {
-  assert.equal(reactionLink({ issue: 13 }), repo + '/issues/13');
-  for (const value of [undefined, 0, -1, '4/other'])
-    assert.equal(reactionLink({ issue: value }), null);
-});
 test('the preview distinguishes the three CD mechanisms and both orientations', () => {
   const render = (id, wide = false) => {
     const d = designs.find((d) => d.id === id);
@@ -102,4 +97,24 @@ test('the preview distinguishes the three CD mechanisms and both orientations', 
   assert.doesNotMatch(render('portable-tape', true), /oh-tape-badge/);
   assert.match(render('halo'), /oh-cropped/);
   assert.doesNotMatch(render('turntable'), /oh-cropped|oh-full/);
+});
+test('whole-player finishes are independent of hardware finishes and preview preferences', () => {
+  const layout = structuredClone(
+    designs.find((d) => d.id === 'turntable').versions[0].assets[0].data,
+  );
+  const art = layout.sections.find((s) => s.id === 'player-artwork');
+  assert.equal(art.artworkFinish, 'walnut');
+  for (const finish of ['walnut', 'silver', 'graphite', 'theme', 'frosted']) {
+    art.playerFinish = finish;
+    const html = preview('ember', { layout });
+    assert(html.includes('data-player-finish="' + finish + '"'));
+    assert(html.includes('data-finish="walnut"'));
+  }
+  art.playerFinish = 'theme';
+  const before = JSON.stringify(layout);
+  assert.equal(playerAppearance(layout, null, 'blue', 'colors').finish, 'colors');
+  assert.match(playerAppearance(layout, null, 'green', 'frosted').style, /green\.svg/);
+  assert.equal(JSON.stringify(layout), before);
+  art.playerFinish = 'silver';
+  assert.equal(playerAppearance(layout, null, 'blue', 'colors').finish, 'silver');
 });

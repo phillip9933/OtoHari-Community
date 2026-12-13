@@ -197,7 +197,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   border-radius: 11% / 6%;
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--fg, #fff);
   box-shadow:
     0 0 0 4px #060709,
@@ -228,9 +228,7 @@ button:disabled {
   padding: 6px 2px;
   background: #18191b;
 }
-#theme {
-  margin: 10px 0 20px;
-}
+
 #projects,
 .manage {
   font-size: 14px;
@@ -567,7 +565,6 @@ input:not([type='checkbox']) {
 #remove svg {
   width: 16px;
 }
-.samples,
 #share {
   border-top: 1px solid var(--line);
   padding-top: 20px;
@@ -888,7 +885,7 @@ dialog {
   font-size: 13px;
   margin: 10px 0 2px;
 }
-.builder-like a {
+.builder-like .like {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -906,9 +903,65 @@ dialog {
   height: 15px;
   color: var(--lime);
 }
-#theme:has(+ .builder-like:not(:empty)) {
-  margin-bottom: 0;
+
+.appearance {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
 }
-#themeLike:not(:empty) {
-  margin-bottom: 18px;
+.appearance label {
+  display: block;
+  font-size: 13px;
+  margin: 12px 0 6px;
+  color: #bdc0c6;
+}
+.appearance #theme {
+  margin: 0;
+}
+.appearance select:disabled {
+  opacity: 0.55;
+}
+.samples {
+  margin-top: 16px;
+}
+.right summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.right summary::marker {
+  color: var(--mute);
+}
+#inspector details {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+#inspector summary small {
+  float: right;
+  font-weight: 400;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+#inspector .fields {
+  margin-top: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#inspector .fields label {
+  min-width: 0;
+}
+
+.device .canvas .physical svg {
+  width: calc(var(--iconSize) + 3cqmin);
+  height: calc(var(--iconSize) + 3cqmin);
+  padding: 1.5cqmin;
+}
+.device .canvas .key-vertical svg {
+  width: auto;
+}
+.device .canvas .key-horizontal svg {
+  height: auto;
+}
+.fields input[type='color'] {
+  height: 38px;
+  padding: 4px;
+  cursor: pointer;
 }

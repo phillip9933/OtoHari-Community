@@ -791,7 +791,7 @@ h2 {
   line-height: inherit;
   opacity: 1;
 }
-.canvas:has(.finish-ivory, .finish-silver) {
+.canvas:has(.backdrop.finish-ivory, .backdrop.finish-silver) {
   color: #111d24;
   --accent: #732721;
 }
@@ -801,17 +801,38 @@ h2 {
 .canvas:has(.finish-graphite, .finish-cobalt, .finish-berry) .heart {
   color: inherit;
 }
-:is(.device, .player):has(.backdrop.hardware) {
-  background: #15191b;
-  color: #eee;
+[data-player-finish='graphite'],
+[data-player-finish='silver'] {
+  --metal: radial-gradient(ellipse at 24% 8%, #454a4b, #292d30 72%, #202426);
+  background-image: url('vendor/otohari/satin-grain.webp'), var(--metal);
+  background-blend-mode: soft-light, normal;
 }
-:is(.device, .player):has(.oh-artwork[data-deck='classic'][data-finish='walnut']) {
+[data-player-finish='silver'] {
+  --metal: linear-gradient(116deg, #aeb6b7, #d5d9d6 37%, #adb4b4 73%, #c5cbca);
+}
+[data-player-finish='walnut'] {
   background:
-    linear-gradient(#0003, #0009),
-    url('vendor/otohari/walnut-veneer.webp') center/cover;
-  color: #fff;
+    linear-gradient(110deg, #f1cf9d0c, transparent 60%, #170c0728),
+    url('vendor/otohari/walnut-veneer.webp') center / cover,
+    var(--bg);
 }
-.canvas:has(.finish-graphite, .finish-cobalt, .finish-berry) {
+[data-player-finish='frosted'] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+[data-player-finish='frosted']::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background:
+    linear-gradient(#10132060, #101320bb),
+    var(--cover) center/cover;
+  filter: blur(5cqw);
+  z-index: -1;
+  pointer-events: none;
+}
+.canvas:has(.backdrop.finish-graphite, .backdrop.finish-cobalt, .backdrop.finish-berry) {
   color: #f6f5ee;
 }
 .canvas .physical svg {
@@ -859,7 +880,7 @@ h2 {
 }
 .bar-fader .seek {
   position: relative;
-  background: #868889;
+  background: color-mix(in srgb, var(--rail, #868889) var(--fader, 100%), transparent);
   box-shadow: 0 0 0 1cqw #1119;
 }
 .bar-fader .seek:before {
@@ -869,13 +890,15 @@ h2 {
   height: 5cqw;
   left: 36%;
   width: 4cqw;
-  background: linear-gradient(90deg, #444, #fff, #555);
+  background: var(--indicator, linear-gradient(90deg, #444, #fff, #555));
 }
-.knob {
-  width: 77%;
+.rotary .knob {
+  height: min(87cqmin, var(--diameter));
+  width: min(87cqmin, var(--diameter));
+  position: relative;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: conic-gradient(#dadada, #373c43, #dedede, #454749, #dadada);
+  background: var(--rail, conic-gradient(#dadada, #373c43, #dedede, #454749, #dadada));
   box-shadow:
     0 0 0 0.8cqw #121516,
     0 1cqw 2cqw #0009;
@@ -883,7 +906,7 @@ h2 {
 .volume-bar {
   width: 88%;
   height: 1.4cqw;
-  background: linear-gradient(90deg, #eee 70%, #768083 70%);
+  background: linear-gradient(90deg, var(--indicator, #eee) 70%, var(--rail, #768083) 70%);
   box-shadow: 0 0 0 1.4cqw #1f292e;
   border-radius: 2cqw;
 }
@@ -895,7 +918,7 @@ h2 {
   transform: translateY(-27%);
   margin-left: 65%;
   border-radius: 50%;
-  background: #fff;
+  background: var(--indicator, #fff);
 }
 .canvas .info-display {
   background: #132125;
@@ -1070,15 +1093,6 @@ h2 {
 :is(.wide-stage, .device.wide) .canvas .bar-lcd {
   padding: 0.5cqh 2cqh;
 }
-:is(.wide-stage, .device.wide) .canvas:has(.hardware) {
-  background: #15191b;
-  color: #eee;
-  --accent: #b8ef64;
-}
-:is(.wide-stage, .device.wide) .canvas .knob {
-  max-width: 8cqh;
-}
-
 :is(.wide-stage, .device.wide) .canvas .bar-fader .seek:before {
   width: 3cqh;
   height: 4cqh;
@@ -1275,4 +1289,73 @@ h2 {
 .canvas:has(.hardware) .queue-list {
   background: var(--bg, #101113);
   color: var(--fg, #fefefe);
+}
+
+.like {
+  touch-action: manipulation;
+  color: inherit;
+}
+.like:hover,
+.like.cheering {
+  color: var(--lime);
+}
+.like.cheering svg {
+  fill: currentColor;
+  transform: scale(1.18);
+}
+.like-error:not(:empty) {
+  font-size: 12px;
+  color: #ffaaa0;
+  white-space: normal;
+}
+.numbers:has(.like-error:not(:empty)) {
+  flex-wrap: wrap;
+}
+
+@property --diameter {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 100%;
+}
+.rotary {
+  container-type: size;
+}
+
+.rotary .knob:after {
+  content: '';
+  position: absolute;
+  background: var(--indicator, #12181e);
+  top: 8%;
+  left: 47%;
+  width: 6%;
+  height: 23%;
+  border-radius: 1em;
+}
+.listening-room .knob {
+  background: radial-gradient(var(--rail, #1d252b) 56%, #abb3b7 59%, #535d66 72%);
+}
+.rotary.listening-room .knob:after {
+  background: var(--indicator, #fff);
+}
+.canvas .key-vertical svg {
+  aspect-ratio: 0.65;
+}
+.canvas .key-horizontal svg {
+  aspect-ratio: 1.5;
+}
+.canvas .custom-control:not(.bar-fader) .seek {
+  background: linear-gradient(to right, var(--indicator) 36%, var(--rail) 36%);
+}
+
+.builder-like .like-error {
+  display: block;
+  margin-top: 6px;
+}
+.like .count {
+  font-variant-numeric: tabular-nums;
+}
+.builder-like .count {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #ffffff10;
 }

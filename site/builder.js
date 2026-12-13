@@ -12,10 +12,11 @@ import {
   bundle,
   maxBytes,
 } from './variants.js';
-import { repo, reactionLink } from './community.js';
+import { likeButton } from './likes.js';
+import { repo } from './community.js';
 import { showTransfer } from './transfer.js';
 import { projects } from './projects.js';
-import { cell, samples, themeStyle, escape, icon, tracks } from './preview.js';
+import { cell, samples, playerAppearance, escape, icon, tracks } from './preview.js';
 import { blank, part, label, parts, fits, newTile, changeBox, encode } from './editor.js';
 import { covers, validateTheme, parseFile } from './validate.js';
 
@@ -81,6 +82,7 @@ function persist() {
         project,
         phone: model,
         theme: $('#theme').value,
+        background: $('#background').value,
         origin: originKey,
         revision: 3,
       }),
@@ -103,6 +105,7 @@ function snapshot() {
     project,
     origin: originKey,
     theme: $('#theme').value,
+    background: $('#background').value,
   };
 }
 function restore(state) {
@@ -115,6 +118,9 @@ function restore(state) {
   layout = state.layout || variants[resolve(variants, target)] || blank();
   project = state.project || null;
   $('#theme').value = themes.has(state.theme) ? state.theme : 'dark';
+  $('#background').value = ['colors', 'frosted'].includes(state.background)
+    ? state.background
+    : 'off';
   selected = state.selected;
   cover = state.cover;
   persist();
@@ -129,6 +135,7 @@ function commit(
   key = target,
   group,
   origin = originKey,
+  background = $('#background').value,
 ) {
   try {
     if (next.sections.length) encode(next);
@@ -157,6 +164,7 @@ function commit(
     cover: sample,
     project: ref,
     theme,
+    background,
   });
   return true;
 }
@@ -175,14 +183,30 @@ function patch(changes) {
   }
   commit({
     ...layout,
-    sections: layout.sections.map((s) => (s.id === selected ? { ...s, ...changes } : s)),
+    sections: layout.sections.map((s) =>
+      s.id === selected
+        ? Object.fromEntries(
+            Object.entries({ ...s, ...changes }).filter(([, value]) => value !== undefined),
+          )
+        : s,
+    ),
   });
 }
 function startLayout(data, key = target, ref = null) {
   const group = data.variants;
   if (!resolve(group, key)) key = first(group) || key;
   const next = group[resolve(group, key)] || blank();
-  commit(next, selection(next), data.cover, ref, data.theme, key, group, data.origin ?? null);
+  commit(
+    next,
+    selection(next),
+    data.cover,
+    ref,
+    data.theme,
+    key,
+    group,
+    data.origin ?? null,
+    data.background,
+  );
 }
 function selection(data) {
   return data.sections.find((s) => s.id === 'player-title')?.id || data.sections[0]?.id || '';
@@ -432,6 +456,7 @@ function saveDialog() {
           target: resolve(variants, target) ? target : first(variants),
           cover,
           theme: $('#theme').value,
+          background: $('#background').value,
         },
         copy ? null : project,
       );
@@ -505,7 +530,16 @@ function library() {
 }
 $('#save').onclick = saveDialog;
 $('#projects').onclick = library;
-$('#theme').onchange = () => {
+$('#playerFinish').onchange = () => {
+  if (!layout.sections.some((s) => s.id === 'player-artwork')) return;
+  commit({
+    ...layout,
+    sections: layout.sections.map((s) =>
+      s.id === 'player-artwork' ? { ...s, playerFinish: $('#playerFinish').value } : s,
+    ),
+  });
+};
+$('#background').onchange = $('#theme').onchange = () => {
   persist();
   render();
 };
@@ -555,7 +589,11 @@ function paintTile(el, s) {
   const key = part(s.id);
   el.dataset.id = s.id;
   el.title = preview ? '' : label(s.id);
-  if (s.padding !== undefined) el.style.padding = s.padding / 3.6 + unit;
+  if (s.padding !== undefined) {
+    el.style.padding = s.padding / 3.6 + unit;
+    const art = el.querySelector('.oh-artwork');
+    if (art) art.style.inset = el.style.padding;
+  }
   el.style.justifyContent = s.align || (textParts.includes(key) ? 'start' : 'center');
   el.style.alignItems = s.vAlign || 'center';
   if (textParts.includes(key) || Object.hasOwn(samples, key)) {
@@ -563,6 +601,8 @@ function paintTile(el, s) {
     node.style.fontSize =
       (key === 'title' ? 6.8 : 4.8) * ({ small: 0.8, normal: 1, large: 1.2 }[s.textSize] || 1) +
       unit;
+    if (s.textOrientation === 'vertical') node.style.writingMode = 'vertical-rl';
+    if (s.reserveLines && s.maxLines > 1) node.style.minBlockSize = s.maxLines + 'lh';
     if (s.maxLines !== 1) {
       Object.assign(node.style, {
         whiteSpace: 'normal',
@@ -572,7 +612,7 @@ function paintTile(el, s) {
         textAlign: s.align || 'start',
       });
     }
-  } else if (bars.includes(key)) {
+  } else if (bars.includes(key) && !s.rotary) {
     el.style.flexDirection = 'column';
     el.style.alignItems = 'stretch';
     el.style.justifyContent = s.vAlign || 'center';
@@ -597,7 +637,9 @@ function paintTile(el, s) {
   } else if (key !== 'artwork' && el.querySelector('svg')) {
     el.style.setProperty(
       '--iconSize',
-      s.iconMode === 'fill' ? '100%' : (s.iconSize ?? (key === 'toggle' ? 34 : 22)) / 3.6 + unit,
+      s.iconMode === 'fill'
+        ? '100%'
+        : (s.iconSize ?? (['toggle', 'play', 'pause'].includes(key) ? 34 : 22)) / 3.6 + unit,
     );
     if (s.showLabel && !el.classList.contains('labeled-key')) {
       el.style.flexDirection = s.labelPosition === 'above' ? 'column-reverse' : 'column';
@@ -635,10 +677,7 @@ function renderLikes() {
     ['#layoutLike', source],
     ['#themeLike', theme === source ? null : theme],
   ]) {
-    const url = reactionLink(design);
-    $(selector).innerHTML = url
-      ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${icon('heart')}<span>Like ${escape(design.name)} on GitHub&nbsp;↗</span></a><small>Add a heart to the first post · ${design.likes ?? 0} ${design.likes === 1 ? 'like' : 'likes'}</small>`
-      : '';
+    $(selector).innerHTML = likeButton(design, true);
   }
 }
 function render() {
@@ -685,7 +724,20 @@ function render() {
     )
     .join('');
 
-  device.style.cssText = themeStyle(themes.get($('#theme').value));
+  const art = sections.find((s) => s.id === 'player-artwork');
+  const appearance = playerAppearance(
+    layout,
+    themes.get($('#theme').value),
+    cover,
+    $('#background').value,
+  );
+  $('#playerFinish').value = art?.playerFinish ?? 'theme';
+  $('#playerFinish').disabled = !art;
+  $('#finishHint').hidden = !!art;
+  $('#background').disabled = $('#playerFinish').value !== 'theme';
+  $('#themeHint').hidden = !$('#background').disabled && $('#background').value === 'off';
+  device.style.cssText = appearance.style;
+  device.dataset.playerFinish = appearance.finish;
   device.dataset.phone = $('#phone').value;
   canvas.innerHTML = sections.map((s) => cell(s, cover, wide)).join('');
   sections.forEach((s, i) => paintTile(canvas.children[i], s));
@@ -708,6 +760,15 @@ $('#covers').onclick = (e) => {
     render();
   }
 };
+const groupState = new Map();
+inspector.addEventListener(
+  'toggle',
+  (e) => {
+    if (e.target.isConnected && e.target.dataset.group)
+      groupState.set(e.target.dataset.group, e.target.open);
+  },
+  true,
+);
 function properties() {
   const s = current();
   if (!s) {
@@ -724,7 +785,9 @@ function properties() {
     name +
     '<input data-field="' +
     field +
-    '" type="number" min="' +
+    '" type="number" step="' +
+    (['padding', 'recordSpeed'].includes(field) ? 'any' : '1') +
+    '" min="' +
     min +
     '" max="' +
     max +
@@ -772,19 +835,58 @@ function properties() {
     '" value="' +
     escape(value) +
     '"></label>';
-  const fields = [
-    input('x', 'X', 0, 30 - s.grid.w, s.grid.x),
-    input('y', 'Y', 0, 40 - s.grid.h, s.grid.y),
-    input('w', 'Width', 1, 30 - s.grid.x, s.grid.w),
-    input('h', 'Height', 1, 40 - s.grid.y, s.grid.h),
+  const position = [
+    input('x', 'X · column', 0, 30 - s.grid.w, s.grid.x),
+    input('y', 'Y · row', 0, 40 - s.grid.h, s.grid.y),
+  ];
+  const size = [
+    input('w', 'Width · cells', 1, 30 - s.grid.x, s.grid.w),
+    input('h', 'Height · cells', 1, 40 - s.grid.y, s.grid.h),
+  ];
+  const spacing = [
     select('align', 'Horizontal', ['start|Left', 'center', 'end|Right'], text ? 'start' : 'center'),
     select('vAlign', 'Vertical', ['start|Top', 'center', 'end|Bottom'], 'center'),
-    input('padding', 'Padding (px)', 0, 32, s.padding ?? 0),
+    input('padding', 'Padding (px)', 0, 32, s.padding ?? 0, 'full'),
   ];
-  if (text) {
+  const fields = [],
+    labels = [],
+    playback = [],
+    colors = [];
+  const adjustableControl = bars.includes(key) || key === 'volume';
+  const sizing = (name) => select('iconMode', name, ['fixed', 'fill|Fill tile'], 'fixed');
+  const color = (field, name, fallback) =>
+    `<label>${name}<input type="color" data-field="${field}" value="${s[field] ?? fallback}"></label>`;
+  if (adjustableControl && s.rotary) {
+    size.push(sizing('Knob size'));
+    if (s.iconMode !== 'fill')
+      size.push(
+        input(
+          'knobSize',
+          'Diameter (px)',
+          12,
+          512,
+          s.knobSize ?? s.iconSize ?? (key === 'volume' ? 48 : 38),
+        ),
+      );
     fields.push(
-      select('textSize', 'Text size', ['small', 'normal', 'large'], 'normal'),
+      select('knobStyle', 'Knob style', ['|Original', 'listening-room|Listening Room'], '', 'full'),
+    );
+  }
+  if (adjustableControl) {
+    colors.push(select('controlColorMode', 'Colors', ['theme', 'custom'], 'theme', 'full'));
+    if (s.controlColorMode === 'custom')
+      colors.push(
+        color('controlFaceColor', s.rotary ? 'Knob' : 'Rail', '#515960'),
+        color('controlIndicatorColor', 'Indicator', '#eceff2'),
+      );
+  }
+  if (text) {
+    size.push(select('textSize', 'Text size', ['small', 'normal', 'large'], 'normal', 'full'));
+    fields.push(
+      select('infoStyle', 'Style', ['plain', 'display', 'engraved', 'label', 'sleeve'], 'plain'),
+      select('textOrientation', 'Orientation', ['horizontal', 'vertical'], 'horizontal'),
       input('maxLines', 'Max lines (0 for unlimited)', 0, 8, s.maxLines ?? 0, 'full'),
+      check('reserveLines', 'Reserve lines'),
     );
     if (key === 'text')
       fields.push(
@@ -810,7 +912,7 @@ function properties() {
       fields.push(
         select(
           'artworkFinish',
-          'Finish',
+          'Artwork finish',
           ['theme', 'graphite', 'silver', 'walnut', 'ivory', 'cobalt', 'berry'],
           'theme',
           'full',
@@ -821,24 +923,64 @@ function properties() {
           select('mediaOrientation', 'Orientation', ['horizontal', 'vertical'], 'horizontal'),
           select('cassetteDesign', 'Cassette', ['original', 'portable', 'deck'], 'original'),
         );
-      if (s.artworkStyle === 'cd')
+      if (s.artworkStyle === 'cd') {
         fields.push(select('cdDesign', 'CD player', ['clear', 'portable'], 'clear'));
-      if (s.artworkStyle === 'turntable' || s.artworkStyle === 'record')
+        playback.push(check('spinArtwork', 'Spin CD', true));
+      }
+      if (s.artworkStyle === 'turntable' || s.artworkStyle === 'record') {
         fields.push(
-          select('deckDesign', 'Turntable', ['classic', 'listening-room', 'halo'], 'classic'),
+          select(
+            'deckDesign',
+            'Deck design',
+            ['classic', 'listening-room|Listening Room', 'halo'],
+            'classic',
+          ),
+          select('armDesign', 'Tonearm', ['classic', 'listening-room|Listening Room'], 'classic'),
+          select(
+            'recordCoverage',
+            'Record artwork',
+            ['label|Center label', 'full|Full record'],
+            'label',
+            'full',
+          ),
         );
-      else fields.push(select('mediaLabel', 'Label', ['artwork', 'track'], 'artwork'));
+        playback.push(
+          check('spinArtwork', 'Spin artwork with record', true),
+          input(
+            'recordSpeed',
+            'Speed (RPM)',
+            5,
+            45,
+            typeof s.recordSpeed === 'number'
+              ? s.recordSpeed
+              : s.recordSpeed === 'single'
+                ? 45
+                : 33.33,
+            'full',
+          ),
+        );
+        if (s.recordSpeed === 'ludicrous')
+          playback.push('<small class="full">Ludicrous speed active until you set an RPM.</small>');
+      } else fields.push(select('mediaLabel', 'Label', ['artwork', 'track'], 'artwork'));
     }
   } else if (key === 'volume') {
     fields.push(check('rotary', 'Rotary knob'));
   } else if (bars.includes(key)) {
-    fields.push(
-      select(
-        'seekStyle',
-        'Seek bar',
-        ['standard', 'waveform', 'animated', 'meter', 'fader', 'glow', 'lcd|LCD'],
-        'standard',
-      ),
+    fields.push(check('rotary', 'Rotary knob'));
+    if (!s.rotary)
+      fields.push(
+        select(
+          'seekStyle',
+          'Seek bar',
+          ['standard', 'waveform', 'animated', 'meter', 'fader', 'glow', 'lcd|LCD'],
+          'standard',
+        ),
+      );
+    if (!s.rotary && s.seekStyle === 'fader')
+      fields.push(
+        input('faderOpacity', 'Background opacity (%)', 0, 100, s.faderOpacity ?? 100, 'full'),
+      );
+    labels.push(
       check('showElapsed', 'Elapsed time', true),
       check('showDuration', 'Duration', true),
       check('showRemaining', 'Remaining time'),
@@ -849,11 +991,16 @@ function properties() {
       key,
     )
   ) {
-    if (key !== 'rating')
-      fields.push(select('iconMode', 'Icon size', ['fixed', 'fill|Fill tile'], 'fixed'));
-    if (s.iconMode !== 'fill')
-      fields.push(
-        input('iconSize', 'Size (px)', 12, 64, s.iconSize ?? (key === 'toggle' ? 34 : 22)),
+    if (key !== 'rating') size.push(sizing('Icon size'));
+    if (s.iconMode !== 'fill' || key === 'rating')
+      size.push(
+        input(
+          'iconSize',
+          key === 'rating' ? 'Star size (px)' : 'Icon (px)',
+          12,
+          64,
+          s.iconSize ?? (['toggle', 'play', 'pause'].includes(key) ? 34 : 22),
+        ),
       );
     if (key === 'lyrics')
       fields.push(
@@ -883,23 +1030,79 @@ function properties() {
           'full',
         ),
       );
-      fields.push(check('showLabel', 'Show label'));
-      if (s.showLabel)
+      if (s.buttonStyle && s.buttonStyle !== 'outline') {
         fields.push(
+          select(
+            'buttonFinish',
+            'Button finish',
+            [
+              '|Original',
+              'silver|Brushed silver',
+              'graphite',
+              'bronze',
+              'gold',
+              'black',
+              'piano-black|Piano black',
+            ],
+            '',
+            'full',
+          ),
+          select(
+            'buttonOrientation',
+            'Key orientation',
+            ['|Auto', 'horizontal', 'vertical'],
+            '',
+            'full',
+          ),
+        );
+        colors.push(color('buttonColor', 'Button face', '#161c23'));
+      }
+      colors.push(color('buttonIconColor', 'Icon color', '#f9faf1'));
+      labels.push(check('showLabel', 'Show label'));
+      if (s.showLabel)
+        labels.push(
           string('labelName', 'Label', s.labelName || '', 64),
           select('labelPosition', 'Label position', ['above', 'below'], 'below', 'full'),
         );
     }
   }
+  if (
+    (adjustableControl && s.rotary) ||
+    (labels.length && !adjustableControl) ||
+    s.artworkStyle === 'cassette'
+  )
+    playback.push(
+      select('buttonHaptics', 'Haptics', ['|Default', 'soft', 'firm', 'off'], '', 'full'),
+    );
+  const section = (name, items, summary = '', expanded = false) =>
+    items.length
+      ? `<details data-group="${name}" ${(groupState.get(name) ?? expanded) ? 'open' : ''}><summary>${name}<small>${summary}</small></summary><div class="fields">${items.join('')}</div></details>`
+      : '';
+  if (
+    colors.length &&
+    ['buttonColor', 'buttonIconColor', 'controlFaceColor', 'controlIndicatorColor'].some(
+      (k) => s[k],
+    )
+  )
+    colors.push('<button class="full" id="resetColors">Reset colors</button>');
   inspector.innerHTML =
-    '<h2>' +
-    glyph(key) +
-    escape(label(s.id)) +
-    '</h2><div class="fields">' +
-    fields.join('') +
-    '</div><button id="remove">' +
-    icon('trash') +
-    'Remove element</button>';
+    `<h2>${glyph(key)}${escape(label(s.id))}</h2>` +
+    section('Size', size, `${s.grid.w} × ${s.grid.h}`, true) +
+    section('Position', position, `X ${s.grid.x} · Y ${s.grid.y}`) +
+    section('Spacing & alignment', spacing, `${s.padding ?? 0} px`) +
+    section('Appearance', fields, '', true) +
+    section('Colors', colors) +
+    section('Labels & time', labels) +
+    section('Playback', playback) +
+    `<button id="remove">${icon('trash')}Remove element</button>`;
+  if ($('#resetColors'))
+    $('#resetColors').onclick = () =>
+      patch({
+        buttonColor: undefined,
+        buttonIconColor: undefined,
+        controlFaceColor: undefined,
+        controlIndicatorColor: undefined,
+      });
   $('#remove').onclick = remove;
 }
 inspector.onchange = (e) => {
@@ -921,7 +1124,7 @@ inspector.onchange = (e) => {
         ? input.checked
         : input.value;
   if (['x', 'y', 'w', 'h'].includes(key)) patch({ grid: { ...current().grid, [key]: value } });
-  else patch({ [key]: value });
+  else patch({ [key]: value === '' && input.tagName === 'SELECT' ? undefined : value });
 };
 canvas.onclick = (e) => {
   if (e.target.closest('.empty')) add();
@@ -1156,7 +1359,15 @@ async function start() {
   } else restore(init(fromGallery || initial));
   $('main').inert = false;
   $('#projects').disabled = $('#import').disabled = false;
-  if (query.has('design')) window.history.replaceState(null, '', location.pathname);
+  if (themes.has(query.get('theme'))) {
+    $('#theme').value = query.get('theme');
+    persist();
+    render();
+    if ($('#playerFinish').value !== 'theme')
+      error = 'Preview theme applied. Choose Theme as the background finish to see its colors.';
+  }
+  if (query.has('design') || query.has('theme'))
+    window.history.replaceState(null, '', location.pathname);
   message(error);
 }
 start();

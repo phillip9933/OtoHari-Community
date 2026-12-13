@@ -2,7 +2,7 @@
 
 [Browse the gallery](https://phillip9933.github.io/OtoHari-Community/) to find player layouts, app themes and matching packs for [OtoHari](https://github.com/phillip9933/OtoHari).
 
-Anyone can browse, bookmark and download designs without signing in. You need a GitHub account to like a design, submit one or publish an update.
+Anyone can browse, like, bookmark and download designs without signing in. You need a GitHub account to submit a design or publish an update.
 
 Choose **Standard**, **Cassette**, **Record** or **CD** to filter player layouts and design packs. Style follows the artwork on the selected device. A design with different styles on different screens can appear in several filters.
 
@@ -18,7 +18,9 @@ Choose **Portrait** or **Landscape** above the preview. TV stays landscape. A si
 
 In the gallery, choose a device to find compatible layouts or packs. **Dedicated only** hides scaled phone layouts. TV uses phone landscape as its fallback. Tablet uses the corresponding phone orientation. The gallery labels the source file. Automatic selection in the player is planned for the native rewrite.
 
-Select an element in the list or on the player. Drag it to move it, drag any corner to resize it or enter grid coordinates in Properties. Arrow keys move one cell. Shift + arrows resize. Use Ctrl or Cmd + Z to undo and add Shift to redo. Red outlines mark overlapping tiles. Preview hides editing guides.
+Select an element in the list or on the player. Drag it to move it, drag any corner to resize it or enter grid coordinates under **Position**. Open **Size** to adjust tile width and height, icon or knob diameter, or text size. Additional groups show the selected element’s alignment, appearance, colors, labels and playback options. Arrow keys move one cell. Shift + arrows resize. Use Ctrl or Cmd + Z to undo and add Shift to redo. Red outlines mark overlapping tiles. Preview hides editing guides.
+
+Use **Background finish** for the whole player and **Artwork finish** for the hardware. Each variant stores its own player finish on the Artwork element. Choose **Theme** to see the preview theme or try cover colors and frosted glass under **Sample music & background**. The preview theme, music and album background stay in your browser. Playback settings such as rotation speed and haptics take effect in the app.
 
 The builder autosaves the current draft. Use **Save** (Ctrl or Cmd + S) to name a layout, update it or save a separate copy. Open or delete saved copies under **My layouts**. These copies stay in this browser. Use **Export all variants** for a builder backup or submission. Use **Export JSON** for a single player layout. The preview uses sample music and approximates device rendering. Import the file on your phone to check the result. Building, importing and exporting work without signing in. Nothing is uploaded automatically.
 
@@ -40,7 +42,7 @@ Open **Submit a design** in the gallery or use the [GitHub submission form](http
 
 Open **My submissions** in the gallery to sign in on GitHub and find published designs by username. Use [your issues](https://github.com/phillip9933/OtoHari-Community/issues?q=is%3Aissue%20author%3A%40me) to track your requests and edit pending submissions. To update a published design, open its page, choose **Submit an edit or new version**, and use your original GitHub account. Describe the change and attach any replacement files. For edits to the name or description alone, enter “unchanged” in Files. Each approved revision keeps the original link, likes and download history. The original link always opens the latest version. Select a version before choosing **Copy link** to share that specific revision.
 
-Choose the heart on a gallery card or the **Like on GitHub** link beside a starting layout or preview theme in the builder. Add a heart reaction to the first post on GitHub to cast your like. A pack shares one post. When editing a private copy, the like goes to the named original. Local drafts do not have their own public like count. Bookmarks stay in your browser. The download counter adds up file downloads across versions. Downloading both files in a pack counts twice. Previews, QR transfers and theme copies use separate data and do not increment downloads. Counts refresh on publication and about every two hours.
+Tap the heart on a gallery card, in the detail view or beside a starting layout or preview theme in the builder. Each tap counts and cannot be undone. [Nice](https://github.com/GoodEggStudios/nice/blob/main/docs/API.md) handles repeat likes with abuse limits. The site sends the counter ID, tap count and page address without query parameters or fragments when you tap. A pack shares one counter. When editing a private copy, the like goes to the named original. Local drafts do not have their own public like count. Bookmarks stay in your browser. The download counter adds up file downloads across versions. Downloading both files in a pack counts twice. Previews, QR transfers and theme copies use separate data and do not increment downloads. Counts refresh on publication and about every two hours.
 
 ## Import a design
 
@@ -58,7 +60,7 @@ node scripts/build.mjs
 python3 -m http.server --bind 127.0.0.1 -d dist 8842
 ```
 
-Visit http://127.0.0.1:8842/. Local builds use local downloads and omit live reaction links. See [the maintainer guide](MAINTAINING.md) for review and publication.
+Visit http://127.0.0.1:8842/. Local builds use local downloads and omit live Nice buttons. See [the maintainer guide](MAINTAINING.md) for review and publication.
 
 The OtoHari logo uses outlined Adwaita Sans lettering. The [font license](site/adwaita-sans-OFL.txt) accompanies it.
 

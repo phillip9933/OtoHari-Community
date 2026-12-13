@@ -39,8 +39,14 @@ QR codes follow OtoHari’s `OTOHARI1:` format. Use compact v3 JSON, raw DEFLATE
 
 ## Publishing
 
-Use GitHub Pages with GitHub Actions as the source. Main builds create one GitHub issue per design for reactions and add files to the gallery release. Keep the hidden marker in each issue. Scheduled builds refresh statistics from the GitHub API. If a run fails, inspect the Gallery workflow, fix the cause and rerun. Builds reuse matching files and posts. No service credentials belong in the client.
+Use GitHub Pages with GitHub Actions as the source. Main builds add files to the gallery release. Existing GitHub reaction counts still contribute to totals. New designs use Nice directly. Scheduled builds refresh GitHub downloads, legacy hearts and Nice counts. Keep the hidden marker in historical issues. If a run fails, inspect the Gallery workflow, fix the cause and rerun. Builds reuse matching files and counters. No service credentials belong in the client.
 
 ## Catalog
 
 The public [catalog.json](https://phillip9933.github.io/OtoHari-Community/catalog.json) uses [schema version 2](DEVICE-VARIANTS.md) and contains a UTC refresh time and a list of designs. The stable page for a design is the gallery URL followed by a hash and the design ID. Append `/v1` to the hash for a fixed revision, for example `#classic/v1`. Entries are layout, theme or pack. Versions run oldest to newest. Each asset has a role, format version, byte size, SHA-256, download URL and file download count. The gallery accepts grid layout format 3 and theme format 1. The catalog version, design revision and file format are independent. Future clients should select compatible files, verify their size and digest and validate the content before import.
+
+## Nice counters
+
+The main branch workflow provisions one domain-restricted multi-nice counter per active design, shared across revisions and targets. Limits are ten new counters per hour and fifty per day. Pending designs remain browsable. Later scheduled builds finish provisioning. A failed vote is never automatically retried. The public catalog includes the public ID and the cached total. On temporary read failures the build uses the previous Pages catalog when available.
+
+Keep the **Nice counters** draft release intact. Its asset names map stable design IDs to public IDs. The encrypted files contain the one-time owner IDs, encrypted using RSA-OAEP with SHA-256 and the public key in scripts/nice-public.pem. Store the matching private key securely outside the checkout and keep a separate backup. For owner access, decrypt the corresponding asset locally with that key. Never commit private keys, plaintext owner IDs or admin URLs. Local and PR builds perform no registrations or voting.

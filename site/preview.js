@@ -95,8 +95,10 @@ export function cell(s, cover, wide = false) {
       (s.artworkStyle && s.artworkStyle !== 'cover'
         ? 'hardware finish-' + (s.artworkFinish || 'theme')
         : '');
-  } else if (id === 'volume')
-    content = s.rotary ? '<span class="knob"></span>' : '<div class="volume-bar"></div>';
+  } else if (['volume', 'timeline', 'seek'].includes(id) && s.rotary) {
+    cls = 'rotary' + (s.knobStyle === 'listening-room' ? ' listening-room' : '');
+    content = '<span class="knob"></span>';
+  } else if (id === 'volume') content = '<div class="volume-bar"></div>';
   else if (
     id === 'title' ||
     id === 'artist' ||
@@ -155,7 +157,7 @@ export function cell(s, cover, wide = false) {
     cls += ' labeled-key' + (s.labelPosition === 'above' ? ' label-above' : '');
     content += '<small>' + escape(s.labelName) + '</small>';
   }
-  if (s.seekStyle === 'lcd') {
+  if (!s.rotary && s.seekStyle === 'lcd') {
     const times = [
       s.showElapsed === false ? '' : samples.elapsed,
       s.showDuration === false ? '' : samples.duration,
@@ -167,16 +169,33 @@ export function cell(s, cover, wide = false) {
   }
   if (s.infoStyle) cls += ' info-' + s.infoStyle;
   let style = '';
-  if (s.buttonStyle && s.buttonStyle !== 'outline') {
-    cls += ' physical key-' + s.buttonStyle;
-    style =
-      '--face:' +
-      (s.buttonColor || (s.buttonFinish === 'silver' ? '#b9c7cc' : '#161c23')) +
-      ';--mark:' +
-      (s.buttonIconColor ||
-        (s.buttonFinish === 'silver' && !s.buttonColor ? '#172328' : '#f9faf1')) +
+  if (s.rotary) {
+    const diameter = s.knobSize ?? s.iconSize ?? (id === 'volume' ? 48 : 38);
+    style +=
+      '--diameter:' +
+      (s.iconMode === 'fill' ? '100%' : diameter / 3.6 + (wide ? 'cqh' : 'cqw')) +
       ';';
   }
+  if (s.controlColorMode === 'custom') {
+    cls += ' custom-control';
+    style += `--rail:${s.controlFaceColor ?? '#515960'};--indicator:${s.controlIndicatorColor ?? '#eceff2'};`;
+  }
+  if (s.faderOpacity !== undefined) style += `--fader:${s.faderOpacity}%;`;
+  if (s.buttonStyle && s.buttonStyle !== 'outline') {
+    cls +=
+      ' physical key-' + s.buttonStyle + (s.buttonOrientation ? ' key-' + s.buttonOrientation : '');
+    const face = {
+      silver: '#b9c7cc',
+      graphite: '#414c54',
+      bronze: '#ae7955',
+      gold: '#ccab63',
+      black: '#151515',
+      'piano-black': '#080a0f',
+    }[s.buttonFinish];
+    const light = ['silver', 'gold'].includes(s.buttonFinish) && !s.buttonColor;
+    style += `--face:${s.buttonColor || face || '#161c23'};--mark:${s.buttonIconColor || (light ? '#172328' : '#f9faf1')};`;
+  } else if (s.buttonIconColor)
+    style += `color:${s.buttonIconColor};--accent:${s.buttonIconColor};`;
   return (
     '<div class="' +
     cls +
@@ -202,9 +221,31 @@ export function themeStyle(theme) {
         (theme.typeface === 'serif' ? 'Georgia,serif' : 'system-ui')
     : '--bg:#090e0b;--fg:#f3f5ef;--accent:#b8ef64';
 }
+export function playerAppearance(layout, theme, cover, background = 'off') {
+  let finish = layout?.sections.find((s) => s.id === 'player-artwork')?.playerFinish ?? 'theme';
+  if (finish === 'theme' && background !== 'off') finish = background;
+  const palette = {
+    graphite: ['#292f33', '#f3f4f5', '#e3eef1'],
+    silver: ['#9ca9ac', '#141d23', '#1d313b'],
+    walnut: ['#412a1f', '#fff1e0', '#ffdcaa'],
+    frosted: ['#14161b', '#ffffff', '#ffffff'],
+    colors: {
+      ember: ['#211416', '#fff', '#ff9b73'],
+      blue: ['#101d33', '#fff', '#9ec9ff'],
+      bloom: ['#fff0e8', '#441124', '#a32548'],
+      green: ['#11221b', '#fff', '#daef9e'],
+      amber: ['#211710', '#fff', '#ffba6e'],
+      night: ['#1e1631', '#fff', '#e3baf6'],
+    }[cover],
+  }[finish];
+  let style = themeStyle(theme);
+  if (palette) style += `;--bg:${palette[0]};--fg:${palette[1]};--accent:${palette[2]}`;
+  if (finish === 'frosted') style += `;--cover:url(art/${cover}.svg)`;
+  return { style, finish };
+}
 export function preview(cover, { theme, layout, wide, target = '' }) {
   const colors = theme?.colors;
-  const style = themeStyle(theme);
+  const { style, finish } = playerAppearance(layout, theme, cover);
   const inner = layout
     ? '<div class="canvas">' + layout.sections.map((s) => cell(s, cover, wide)).join('') + '</div>'
     : '<div class="library"><strong>Library</strong><img alt="" src="art/' +
@@ -230,7 +271,9 @@ export function preview(cover, { theme, layout, wide, target = '' }) {
     escape(target) +
     '" style="--image:url(art/' +
     cover +
-    '.svg)"><div class="player" style="' +
+    '.svg)"><div class="player" data-player-finish="' +
+    finish +
+    '" style="' +
     style +
     '">' +
     inner +

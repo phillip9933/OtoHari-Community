@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#101112" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; connect-src 'self' https://api.nice.sbs; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Now Playing builder · OtoHari</title>
     <link rel="icon" href="icon.svg" />
@@ -90,22 +90,42 @@
         <div role="status" id="message">Loading layouts…</div>
       </section>
       <aside class="right">
-        <div class="heading">Properties</div>
-        <div id="inspector"></div>
-        <section class="samples">
-          <label class="heading" for="theme">Preview theme</label
-          ><select id="theme"></select>
+        <section class="appearance">
+          <h2>Now Playing</h2>
+          <label for="playerFinish">Background finish · saved with layout</label>
+          <select id="playerFinish" disabled>
+            <option value="theme">Theme</option>
+            <option value="frosted">Frosted glass</option>
+            <option value="graphite">Graphite</option>
+            <option value="silver">Brushed silver</option>
+            <option value="walnut">Walnut</option>
+          </select>
+          <p class="hint" id="finishHint">Add Artwork to set a background finish.</p>
+          <label for="theme">Preview theme</label>
+          <select id="theme"></select>
           <div id="themeLike" class="builder-like"></div>
-          <h2>Sample music</h2>
-          <div id="covers"></div>
-          <p class="hint">
-            Sample artwork and colors appear only in the preview. Your device uses its own music and
-            theme.
-          </p>
+          <p id="themeHint" class="hint" hidden>The selected background overrides theme colors.</p>
+          <details class="samples">
+            <summary>Sample music &amp; background</summary>
+            <div id="covers"></div>
+            <label for="background">Album artwork background</label>
+            <select id="background">
+              <option value="off">Off</option>
+              <option value="colors">Cover colors</option>
+              <option value="frosted">Frosted glass</option>
+            </select>
+            <p class="hint">
+              Artwork backgrounds apply to the Theme finish. Music, colors and theme are preview
+              only.
+            </p>
+          </details>
         </section>
+        <div id="inspector"></div>
         <button id="share">Submit to GitHub ↗</button>
         <a class="manage" href="./#/submissions">My submissions</a>
-        <a class="manage" href="./#/artwork" target="_blank" rel="noopener">Request new artwork ↗</a>
+        <a class="manage" href="./#/artwork" target="_blank" rel="noopener"
+          >Request new artwork ↗</a
+        >
       </aside>
     </main>
     <dialog aria-labelledby="modalHeading">
