@@ -12,7 +12,7 @@ body {
 .brand img {
   width: 108px;
 }
-h1 {
+.bar h1 {
   border-left: 1px solid var(--border);
   padding-left: 20px;
   font-size: 19px;
@@ -326,88 +326,6 @@ button:disabled {
   outline: 1px dashed #fff9;
   outline-offset: -1px;
 }
-.canvas img {
-  object-fit: contain;
-}
-.canvas b,
-.canvas small {
-  line-height: 1.14;
-  font-size: 5cqw;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  max-width: 100%;
-  opacity: 1;
-}
-.canvas small {
-  opacity: 0.8;
-}
-.canvas svg {
-  height: var(--iconSize, 7cqw);
-  width: var(--iconSize, 7cqw);
-  max-height: 94%;
-  max-width: 95%;
-}
-.canvas .play:not(.physical) svg {
-  width: var(--iconSize, 15cqw);
-  height: var(--iconSize, 15cqw);
-  padding: 0;
-  background: none;
-  color: var(--accent);
-}
-.canvas .up-next {
-  font-size: 4cqw;
-  line-height: 1.7;
-}
-.canvas .seek {
-  height: 1.15cqw;
-}
-.canvas .animated {
-  height: 3cqw;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  overflow: hidden;
-}
-.animated svg {
-  width: 36%;
-  height: 100%;
-  color: var(--accent);
-  overflow: hidden;
-}
-.animated path {
-  animation: wave 1s linear infinite;
-}
-@keyframes wave {
-  to {
-    transform: translateX(20px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .animated path {
-    animation: none;
-  }
-}
-.animated:after {
-  content: '';
-  flex: 1;
-  height: 1cqw;
-  background: #8887;
-  border-radius: 10px;
-}
-.canvas .wave {
-  height: 55%;
-}
-.canvas .times {
-  font-size: 3.4cqw;
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-}
-.canvas > div > small,
-.canvas > div > b {
-  max-height: 100%;
-}
 .canvas .selected {
   outline: 2px solid var(--lime);
   box-shadow: inset 0 0 0 100vmax #b2fa6412;
@@ -525,7 +443,7 @@ button:disabled {
   font-size: 13px;
 }
 select,
-input:not([type='checkbox']) {
+input:not([type='checkbox'], [type='range']) {
   width: 100%;
   min-width: 0;
   field-sizing: fixed;
@@ -721,18 +639,7 @@ dialog {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.canvas .physical svg {
-  max-width: 90%;
-  max-height: 80%;
-}
-.canvas .physical:has(small) svg {
-  max-height: 66%;
-}
-
-.canvas > div:not(.physical) svg + small {
-  font-size: 3cqw;
-}
-.modes,
+.work > .modes,
 .modes div,
 .modes button {
   display: flex;
@@ -791,9 +698,6 @@ dialog {
   width: 18%;
   margin: 1.6% auto 1%;
   height: 1cqh;
-}
-.device.wide .canvas .times {
-  font-size: 3.1cqh;
 }
 @media (max-width: 960px) {
   .modes {
@@ -920,9 +824,44 @@ dialog {
 .appearance select:disabled {
   opacity: 0.55;
 }
-.samples {
-  margin-top: 16px;
+.appearance .fields {
+  gap: 8px;
 }
+.appearance .fields label {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.appearance .fields select {
+  padding-inline: 5px;
+}
+.appearance .finish-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 17px 0 8px;
+  gap: 6px;
+}
+.finish-title small {
+  font-size: 11px;
+  color: var(--mute);
+}
+.appearance .extend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+.extend input {
+  margin: 0;
+  accent-color: var(--lime);
+  width: 16px;
+  height: 16px;
+}
+.appearance .hint {
+  margin: 8px 0 0;
+}
+
 .right summary {
   cursor: pointer;
   font-weight: 600;
@@ -949,19 +888,13 @@ dialog {
   min-width: 0;
 }
 
-.device .canvas .physical svg {
-  width: calc(var(--iconSize) + 3cqmin);
-  height: calc(var(--iconSize) + 3cqmin);
-  padding: 1.5cqmin;
-}
-.device .canvas .key-vertical svg {
-  width: auto;
-}
-.device .canvas .key-horizontal svg {
-  height: auto;
-}
 .fields input[type='color'] {
   height: 38px;
   padding: 4px;
   cursor: pointer;
+}
+#usePlayerFinish {
+  margin-top: 8px;
+  color: var(--lime);
+  font-size: 13px;
 }

@@ -33,6 +33,7 @@ const options = {
   placement: 'header header-start header-end hidden',
   icon: 'default none play circle-play square-play skip-back skip-forward rewind fast-forward shuffle repeat heart star disc music user-round album type list plus download settings cast chevron-down volume',
 };
+export const playerIcons = fields(options.icon);
 const ranges = {
   width: [1, 12],
   contentWidth: [20, 100],

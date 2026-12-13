@@ -50,7 +50,8 @@ test('size is checked in bytes before saving a custom layout', () => {
 });
 
 test('the player picker includes the app controls and previews custom text as text', async () => {
-  const { cell } = await import('../site/preview.js');
+  const { cells } = await import('../site/preview.js');
+  const cell = (tile, cover) => cells({ sections: [tile] }, cover);
   for (const key of [
     'settings',
     'heading',
@@ -64,13 +65,16 @@ test('the player picker includes the app controls and previews custom text as te
   ]) {
     const tile = newTile([], key);
     assert.ok(encode({ ...blank(), sections: [tile] }));
-    assert.match(cell(tile, 'blue'), /<svg|<small>|UP NEXT/);
+    assert.match(cell(tile, 'blue'), /<svg|field-heading/);
   }
   const custom = {
     ...newTile([], 'text'),
     template: '<strong>{title}</strong> {artist} {album} {unknown}',
   };
   const html = cell(custom, 'blue');
-  assert.match(html, /&lt;strong&gt;North Star&lt;\/strong&gt; Tidal Arc Open Roads {unknown}/);
+  assert.match(
+    html,
+    /&lt;strong(?:&gt;|>)North Star&lt;\/strong(?:&gt;|>) Tidal Arc Open Roads {unknown}/,
+  );
   assert(!html.includes('<strong>'));
 });

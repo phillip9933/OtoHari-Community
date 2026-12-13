@@ -83,20 +83,20 @@ test('the preview distinguishes the three CD mechanisms and both orientations', 
     return preview(d.cover, { layout, wide });
   };
   const portable = render('cd');
-  assert.match(portable, /oh-portable-housing/);
-  assert.match(portable, /oh-window-trim/);
-  assert.match(portable, /oh-compact-disc-mark/);
-  assert.match(portable, /key-recessed/);
-  assert.match(portable, /class="times"/);
-  assert.doesNotMatch(render('cd', true), /oh-portable-housing/);
-  assert.match(render('cd', true), /oh-window-trim/);
-  assert.match(render('clear-cd'), /oh-print/);
-  assert.match(render('studio-cd'), /oh-text/);
-  assert.doesNotMatch(render('studio-cd'), /oh-print|oh-window-trim/);
-  assert.match(render('portable-tape'), /oh-tape-badge/);
-  assert.doesNotMatch(render('portable-tape', true), /oh-tape-badge/);
-  assert.match(render('halo'), /oh-cropped/);
-  assert.doesNotMatch(render('turntable'), /oh-cropped|oh-full/);
+  assert.match(portable, /class="[^"]*\bportable-housing\b/);
+  assert.match(portable, /class="[^"]*\bwindow-trim\b/);
+  assert.match(portable, /class="[^"]*\bcompact-disc-mark\b/);
+  assert.match(portable, /data-button-style="recessed"/);
+  assert.match(portable, /class="times [^"]*"/);
+  assert.doesNotMatch(render('cd', true), /class="[^"]*\bportable-housing\b/);
+  assert.match(render('cd', true), /class="[^"]*\bwindow-trim\b/);
+  assert.match(render('clear-cd'), /class="[^"]*\bprint\b/);
+  assert.match(render('studio-cd'), /class="[^"]*\btext\b/);
+  assert.doesNotMatch(render('studio-cd'), /class="[^"]*\bprint\b|class="[^"]*\bwindow-trim\b/);
+  assert.match(render('portable-tape'), /class="[^"]*\btape-badge\b/);
+  assert.doesNotMatch(render('portable-tape', true), /class="[^"]*\btape-badge\b/);
+  assert.match(render('halo'), /class="[^"]*\bcropped\b/);
+  assert.doesNotMatch(render('turntable'), /class="[^"]*\bcropped\b|class="[^"]*\bfull\b/);
 });
 test('whole-player finishes are independent of hardware finishes and preview preferences', () => {
   const layout = structuredClone(

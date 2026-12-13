@@ -82,7 +82,7 @@
         <div class="workspace">
           <div class="device">
             <div class="camera" aria-hidden="true"></div>
-            <div class="canvas" tabindex="0" aria-label="30 by 40 layout grid"></div>
+            <div class="canvas fixed-grid" tabindex="0" aria-label="30 by 40 layout grid"></div>
             <div class="homebar"></div>
           </div>
         </div>
@@ -91,34 +91,38 @@
       </section>
       <aside class="right">
         <section class="appearance">
-          <h2>Now Playing</h2>
-          <label for="playerFinish">Background finish · saved with layout</label>
-          <select id="playerFinish" disabled>
+          <h2>Sample music &amp; background</h2>
+          <div id="covers"></div>
+          <div class="fields">
+            <label>Preview theme<select id="theme"></select></label>
+            <label
+              >Album colors<select id="background">
+                <option value="off">Off</option>
+                <option value="colors">Cover colors</option>
+                <option value="frosted">Frosted glass</option>
+              </select></label
+            >
+          </div>
+          <div id="themeLike" class="builder-like"></div>
+          <p class="hint" id="themeHint">Preview only. Your music and theme stay local.</p>
+          <div class="finish-title">
+            <h2>Whole player finish</h2>
+            <small>Saved in layout</small>
+          </div>
+          <select id="playerFinish" aria-label="Whole player finish" disabled>
             <option value="theme">Theme</option>
             <option value="frosted">Frosted glass</option>
             <option value="graphite">Graphite</option>
             <option value="silver">Brushed silver</option>
             <option value="walnut">Walnut</option>
           </select>
+          <label class="extend" hidden
+            ><input type="checkbox" id="extendFinish" /><span id="extendLabel"
+              >Match artwork and background</span
+            ></label
+          >
+          <button id="usePlayerFinish" hidden></button>
           <p class="hint" id="finishHint">Add Artwork to set a background finish.</p>
-          <label for="theme">Preview theme</label>
-          <select id="theme"></select>
-          <div id="themeLike" class="builder-like"></div>
-          <p id="themeHint" class="hint" hidden>The selected background overrides theme colors.</p>
-          <details class="samples">
-            <summary>Sample music &amp; background</summary>
-            <div id="covers"></div>
-            <label for="background">Album artwork background</label>
-            <select id="background">
-              <option value="off">Off</option>
-              <option value="colors">Cover colors</option>
-              <option value="frosted">Frosted glass</option>
-            </select>
-            <p class="hint">
-              Artwork backgrounds apply to the Theme finish. Music, colors and theme are preview
-              only.
-            </p>
-          </details>
         </section>
         <div id="inspector"></div>
         <button id="share">Submit to GitHub ↗</button>

@@ -1,4 +1,4 @@
-import { hardware } from './hardware.js';
+import { renderTile } from './vendor/otohari/player.js';
 const paths = {
   qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7v.2M6.5 6.5h.1M17.5 6.5h.1M6.5 17.5h.1',
   play: 'M6 3l15 9-15 9Z',
@@ -69,144 +69,59 @@ export const tracks = {
   amber: ['Rewind', 'Eastside Trio'],
   night: ['Moonlit', 'Harbor Club'],
 };
-export const samples = {
-  album: 'Open Roads',
-  heading: 'Now Playing',
-  elapsed: '1:16',
-  duration: '3:31',
-  remaining: '−2:15',
-  position: '1',
-  count: '12',
-  quality: 'FLAC · 24-bit · 48 kHz',
-};
-export function cell(s, cover, wide = false) {
-  const { x, y, w, h } = s.grid;
-  let id = s.id.slice(7),
-    content = '',
-    cls = '';
-  const [track, artist] = tracks[cover];
-  if (id === 'artwork') {
-    content =
-      !s.artworkStyle || s.artworkStyle === 'cover'
-        ? '<img alt="" src="art/' + cover + '.svg">'
-        : hardware(s, cover, tracks[cover], wide);
-    cls =
-      (s.artworkBehind ? 'backdrop ' : '') +
-      (s.artworkStyle && s.artworkStyle !== 'cover'
-        ? 'hardware finish-' + (s.artworkFinish || 'theme')
-        : '');
-  } else if (['volume', 'timeline', 'seek'].includes(id) && s.rotary) {
-    cls = 'rotary' + (s.knobStyle === 'listening-room' ? ' listening-room' : '');
-    content = '<span class="knob"></span>';
-  } else if (id === 'volume') content = '<div class="volume-bar"></div>';
-  else if (
-    id === 'title' ||
-    id === 'artist' ||
-    Object.hasOwn(samples, id) ||
-    id.startsWith('text')
-  ) {
-    const values = { ...samples, title: track, artist };
-    const value = id.startsWith('text')
-      ? (s.template ?? '{title} · {artist}').replace(/\{(\w+)\}/g, (token, key) =>
-          Object.hasOwn(values, key) && !['heading', 'quality'].includes(key) ? values[key] : token,
-        )
-      : values[id];
-    content =
-      id === 'title' ? '<b>' + escape(value) + '</b>' : '<small>' + escape(value) + '</small>';
-    if (s.align === 'end') cls = 'right-text';
-    else if (
-      s.align === 'start' ||
-      (!s.align && (['title', 'artist', 'album', 'heading'].includes(id) || id.startsWith('text')))
-    )
-      cls = 'left';
-  } else if (id === 'transport' || id === 'modes') {
-    cls = 'group-actions';
-    content = (id === 'transport' ? ['previous', 'toggle', 'next'] : ['repeat', 'shuffle'])
-      .map(icon)
-      .join('');
-  } else if (id === 'timeline' || id === 'seek') {
-    cls = 'bar-' + (s.seekStyle || 'standard');
-    content =
-      s.seekStyle === 'waveform'
-        ? '<div class="wave">' +
-          Array.from(
-            { length: 38 },
-            (_, i) =>
-              '<i style="height:' +
-              Math.round(22 + 74 * Math.abs(Math.sin(i * 3.9) * Math.cos(i * 0.13))) +
-              '%"></i>',
-          ).join('') +
-          '</div>'
-        : '<div class="seek"></div>';
-  } else if (id === 'rating') content = '★★★★☆';
-  else if (id === 'up-next' || id === 'queue-panel') {
-    cls = id === 'queue-panel' ? 'up-next queue-list' : 'up-next';
-    content =
-      (id === 'queue-panel' ? '01　' + track + '<br>' : '') +
-      'UP NEXT<br>02　 Breakwater<br>03　 Low Sun<br>04　 Pale Blue';
-  } else if (id.startsWith('slot-')) content = '';
-  else {
-    if (id === 'close') id = 'down';
-    if (id === 'favorite') id = 'heart';
-    cls = id === 'toggle' ? 'play' : id;
-    content = Object.hasOwn(paths, id)
-      ? icon(id)
-      : '<small>' + escape(s.labelName || s.title || id) + '</small>';
-  }
-  if (s.showLabel && s.labelName && content.startsWith('<svg')) {
-    cls += ' labeled-key' + (s.labelPosition === 'above' ? ' label-above' : '');
-    content += '<small>' + escape(s.labelName) + '</small>';
-  }
-  if (!s.rotary && s.seekStyle === 'lcd') {
-    const times = [
-      s.showElapsed === false ? '' : samples.elapsed,
-      s.showDuration === false ? '' : samples.duration,
-      s.showRemaining ? samples.remaining : '',
-    ].filter(Boolean);
-    if (times.length)
-      content +=
-        '<span class="times">' + times.map((t) => '<span>' + t + '</span>').join('') + '</span>';
-  }
-  if (s.infoStyle) cls += ' info-' + s.infoStyle;
-  let style = '';
-  if (s.rotary) {
-    const diameter = s.knobSize ?? s.iconSize ?? (id === 'volume' ? 48 : 38);
-    style +=
-      '--diameter:' +
-      (s.iconMode === 'fill' ? '100%' : diameter / 3.6 + (wide ? 'cqh' : 'cqw')) +
-      ';';
-  }
-  if (s.controlColorMode === 'custom') {
-    cls += ' custom-control';
-    style += `--rail:${s.controlFaceColor ?? '#515960'};--indicator:${s.controlIndicatorColor ?? '#eceff2'};`;
-  }
-  if (s.faderOpacity !== undefined) style += `--fader:${s.faderOpacity}%;`;
-  if (s.buttonStyle && s.buttonStyle !== 'outline') {
-    cls +=
-      ' physical key-' + s.buttonStyle + (s.buttonOrientation ? ' key-' + s.buttonOrientation : '');
-    const face = {
-      silver: '#b9c7cc',
-      graphite: '#414c54',
-      bronze: '#ae7955',
-      gold: '#ccab63',
-      black: '#151515',
-      'piano-black': '#080a0f',
-    }[s.buttonFinish];
-    const light = ['silver', 'gold'].includes(s.buttonFinish) && !s.buttonColor;
-    style += `--face:${s.buttonColor || face || '#161c23'};--mark:${s.buttonIconColor || (light ? '#172328' : '#f9faf1')};`;
-  } else if (s.buttonIconColor)
-    style += `color:${s.buttonIconColor};--accent:${s.buttonIconColor};`;
-  return (
-    '<div class="' +
-    cls +
-    '" style="' +
-    style +
-    'grid-area:' +
-    [y + 1, x + 1, y + 1 + h, x + 1 + w].join('/') +
-    '">' +
-    content +
-    '</div>'
+// Keep CSS pixels, rem lengths and container queries in the same logical
+// viewport as the app. The outer grid remains in browser pixels for dragging.
+const screens =
+  typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver((entries) => {
+        for (const {
+          target,
+          contentRect: { width, height },
+        } of entries) {
+          if (!width || !height) continue;
+          const display = target.closest('.device,.player');
+          const tablet =
+            display?.dataset.phone?.startsWith('tablet') ||
+            display?.parentElement.dataset.target?.startsWith('tablet');
+          const tv =
+            display?.dataset.phone === 'tv' || display?.parentElement.dataset.target === 'tv';
+          const scale = Math.min(width, height) / (tv ? 960 : tablet ? 720 : 360);
+          target.style.setProperty('--screen-scale', scale);
+          target.style.setProperty('--app-viewport-height', height / scale + 'px');
+        }
+      });
+export function observeScreen(el) {
+  screens?.observe(el);
+}
+if (typeof customElements !== 'undefined')
+  customElements.define(
+    'oh-screen',
+    class extends HTMLElement {
+      connectedCallback() {
+        observeScreen(this);
+      }
+      disconnectedCallback() {
+        screens?.unobserve(this);
+      }
+    },
   );
+export function cells(layout, cover, wide = false, playing = false) {
+  const [title, artist] = tracks[cover];
+  const track = { title, artist, album: 'Open Roads' };
+  const [first, ...others] = Object.entries(tracks)
+    .filter(([key]) => key !== cover)
+    .map(([, entry]) => entry);
+  const queue = [first, tracks[cover], ...others.slice(0, 2)];
+  const art = layout.sections.find((s) => s.id === 'player-artwork');
+  return layout.sections
+    .map((tile) => {
+      const { x, y, w, h } = tile.grid;
+      const backdrop = tile === art && tile.artworkBehind;
+      const html = renderTile({ tile, art, cover, wide, track, queue, playing });
+      return `<div class="tile${backdrop ? ' backdrop' : ''}" style="grid-area:${[y + 1, x + 1, y + h + 1, x + w + 1].join('/')}">${html}</div>`;
+    })
+    .join('');
 }
 export function themeStyle(theme) {
   const colors = theme?.colors;
@@ -217,6 +132,19 @@ export function themeStyle(theme) {
         colors.accent +
         ';--fg:' +
         colors.text +
+        ';--surface:' +
+        colors.surface +
+        ';--raised:' +
+        colors.raised +
+        ';--muted:' +
+        colors.muted +
+        ';--line:' +
+        colors.line +
+        ';--radius:' +
+        theme.corners +
+        'px;--gap:' +
+        theme.spacing +
+        'px' +
         ';font-family:' +
         (theme.typeface === 'serif' ? 'Georgia,serif' : 'system-ui')
     : '--bg:#090e0b;--fg:#f3f5ef;--accent:#b8ef64';
@@ -240,6 +168,10 @@ export function playerAppearance(layout, theme, cover, background = 'off') {
   }[finish];
   let style = themeStyle(theme);
   if (palette) style += `;--bg:${palette[0]};--fg:${palette[1]};--accent:${palette[2]}`;
+  if (palette)
+    style +=
+      ';--muted:' +
+      ({ silver: '#273740', graphite: '#d0d8db', walnut: '#ead3ba' }[finish] ?? palette[1]);
   if (finish === 'frosted') style += `;--cover:url(art/${cover}.svg)`;
   return { style, finish };
 }
@@ -247,7 +179,7 @@ export function preview(cover, { theme, layout, wide, target = '' }) {
   const colors = theme?.colors;
   const { style, finish } = playerAppearance(layout, theme, cover);
   const inner = layout
-    ? '<div class="canvas">' + layout.sections.map((s) => cell(s, cover, wide)).join('') + '</div>'
+    ? '<oh-screen class="canvas fixed-grid">' + cells(layout, cover, wide) + '</oh-screen>'
     : '<div class="library"><strong>Library</strong><img alt="" src="art/' +
       cover +
       '.svg"><b>' +

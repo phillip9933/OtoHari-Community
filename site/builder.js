@@ -16,9 +16,15 @@ import { likeButton } from './likes.js';
 import { repo } from './community.js';
 import { showTransfer } from './transfer.js';
 import { projects } from './projects.js';
-import { cell, samples, playerAppearance, escape, icon, tracks } from './preview.js';
+import {
+  deckKey,
+  supportsButtonStyle,
+  usesFieldCaption,
+  defaultFieldLabel,
+} from './vendor/otohari/player.js';
+import { cells, observeScreen, playerAppearance, escape, icon, tracks } from './preview.js';
 import { blank, part, label, parts, fits, newTile, changeBox, encode } from './editor.js';
-import { covers, validateTheme, parseFile } from './validate.js';
+import { covers, validateTheme, parseFile, playerIcons } from './validate.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('.canvas'),
@@ -530,14 +536,40 @@ function library() {
 }
 $('#save').onclick = saveDialog;
 $('#projects').onclick = library;
-$('#playerFinish').onchange = () => {
-  if (!layout.sections.some((s) => s.id === 'player-artwork')) return;
+const sharedFinish = (value) => ['silver', 'graphite', 'walnut', 'theme'].includes(value);
+const hasHardware = (art) => !!art?.artworkStyle && art.artworkStyle !== 'cover';
+const linked = (art) =>
+  hasHardware(art) &&
+  sharedFinish(art.playerFinish) &&
+  art.playerFinish !== 'theme' &&
+  art.playerFinish === art.artworkFinish;
+function matchMaterial(art) {
+  return [art?.artworkFinish, art?.playerFinish].find((v) => v !== 'theme' && sharedFinish(v));
+}
+function updateFinish(changes) {
   commit({
     ...layout,
-    sections: layout.sections.map((s) =>
-      s.id === 'player-artwork' ? { ...s, playerFinish: $('#playerFinish').value } : s,
-    ),
+    sections: layout.sections.map((s) => (s.id === 'player-artwork' ? { ...s, ...changes } : s)),
   });
+}
+$('#playerFinish').onchange = (e) => {
+  const art = layout.sections.find((s) => s.id === 'player-artwork');
+  if (!art) return;
+  const playerFinish = e.target.value;
+  updateFinish({
+    playerFinish,
+    ...(linked(art) && playerFinish !== 'theme' && sharedFinish(playerFinish)
+      ? { artworkFinish: playerFinish }
+      : {}),
+  });
+};
+$('#usePlayerFinish').onclick = () => updateFinish({ artworkFinish: $('#playerFinish').value });
+$('#extendFinish').onchange = (e) => {
+  const art = layout.sections.find((s) => s.id === 'player-artwork');
+  if (!hasHardware(art)) return;
+  if (!e.target.checked) return updateFinish({ playerFinish: 'theme' });
+  const finish = matchMaterial(art);
+  if (finish && sharedFinish(finish)) updateFinish({ playerFinish: finish, artworkFinish: finish });
 };
 $('#background').onchange = $('#theme').onchange = () => {
   persist();
@@ -584,72 +616,7 @@ $('#share').onclick = () => {
     }
   };
 };
-function paintTile(el, s) {
-  const unit = wide ? 'cqh' : 'cqw';
-  const key = part(s.id);
-  el.dataset.id = s.id;
-  el.title = preview ? '' : label(s.id);
-  if (s.padding !== undefined) {
-    el.style.padding = s.padding / 3.6 + unit;
-    const art = el.querySelector('.oh-artwork');
-    if (art) art.style.inset = el.style.padding;
-  }
-  el.style.justifyContent = s.align || (textParts.includes(key) ? 'start' : 'center');
-  el.style.alignItems = s.vAlign || 'center';
-  if (textParts.includes(key) || Object.hasOwn(samples, key)) {
-    const node = el.firstElementChild;
-    node.style.fontSize =
-      (key === 'title' ? 6.8 : 4.8) * ({ small: 0.8, normal: 1, large: 1.2 }[s.textSize] || 1) +
-      unit;
-    if (s.textOrientation === 'vertical') node.style.writingMode = 'vertical-rl';
-    if (s.reserveLines && s.maxLines > 1) node.style.minBlockSize = s.maxLines + 'lh';
-    if (s.maxLines !== 1) {
-      Object.assign(node.style, {
-        whiteSpace: 'normal',
-        display: '-webkit-box',
-        webkitLineClamp: s.maxLines || 'unset',
-        webkitBoxOrient: 'vertical',
-        textAlign: s.align || 'start',
-      });
-    }
-  } else if (bars.includes(key) && !s.rotary) {
-    el.style.flexDirection = 'column';
-    el.style.alignItems = 'stretch';
-    el.style.justifyContent = s.vAlign || 'center';
-    if (s.seekStyle === 'animated')
-      el.innerHTML =
-        '<div class="animated"><svg viewBox="0 0 100 12" preserveAspectRatio="none"><path d="M-20 6' +
-        'q5 -9 10 0t10 0'.repeat(6) +
-        '" stroke="currentColor" fill="none" stroke-width="2"/></svg></div>';
-    const times = [
-      (s.showElapsed ?? true) ? samples.elapsed : '',
-      (s.showDuration ?? true) ? samples.duration : '',
-      s.showRemaining ? samples.remaining : '',
-    ].filter(Boolean);
-    if (times.length && !el.querySelector('.times'))
-      el.insertAdjacentHTML(
-        'beforeend',
-        '<span class="times">' + times.map((t) => '<span>' + t + '</span>').join('') + '</span>',
-      );
-  } else if (key === 'rating') {
-    el.style.fontSize = (s.iconSize ?? 22) / 3.6 + unit;
-    el.style.color = 'var(--accent)';
-  } else if (key !== 'artwork' && el.querySelector('svg')) {
-    el.style.setProperty(
-      '--iconSize',
-      s.iconMode === 'fill'
-        ? '100%'
-        : (s.iconSize ?? (['toggle', 'play', 'pause'].includes(key) ? 34 : 22)) / 3.6 + unit,
-    );
-    if (s.showLabel && !el.classList.contains('labeled-key')) {
-      el.style.flexDirection = s.labelPosition === 'above' ? 'column-reverse' : 'column';
-      el.insertAdjacentHTML(
-        'beforeend',
-        '<small>' + escape(s.labelName || label(s.id)) + '</small>',
-      );
-    }
-  }
-}
+observeScreen(canvas);
 function highlight() {
   for (const el of canvas.children) {
     const active = el.dataset.id === selected && !preview;
@@ -735,12 +702,32 @@ function render() {
   $('#playerFinish').disabled = !art;
   $('#finishHint').hidden = !!art;
   $('#background').disabled = $('#playerFinish').value !== 'theme';
-  $('#themeHint').hidden = !$('#background').disabled && $('#background').value === 'off';
+  $('#themeHint').textContent = $('#background').disabled
+    ? 'Choose Theme below to preview album colors.'
+    : 'Preview only. Your music and theme stay local.';
+  const match = $('#extendFinish');
+  match.checked = linked(art);
+  const material = matchMaterial(art);
+  match.parentElement.hidden = !hasHardware(art) || !material;
+  $('#extendLabel').textContent =
+    'Extend ' + (material === 'silver' ? 'brushed silver' : material) + ' across the whole player';
+  $('#usePlayerFinish').hidden =
+    !hasHardware(art) ||
+    !sharedFinish(art.playerFinish) ||
+    art.playerFinish === 'theme' ||
+    art.playerFinish === material;
+  if (!$('#usePlayerFinish').hidden)
+    $('#usePlayerFinish').textContent = 'Apply ' + art.playerFinish + ' to artwork too';
+
   device.style.cssText = appearance.style;
   device.dataset.playerFinish = appearance.finish;
   device.dataset.phone = $('#phone').value;
-  canvas.innerHTML = sections.map((s) => cell(s, cover, wide)).join('');
-  sections.forEach((s, i) => paintTile(canvas.children[i], s));
+  canvas.innerHTML = cells(layout, cover, wide, preview);
+  sections.forEach((s, i) => {
+    const el = canvas.children[i];
+    el.dataset.id = s.id;
+    el.title = preview ? '' : label(s.id);
+  });
   if (!sections.length)
     canvas.innerHTML = '<button class="empty">' + icon('plus') + 'Add your first element</button>';
   choose(selected);
@@ -794,7 +781,7 @@ function properties() {
     '" value="' +
     value +
     '"></label>';
-  const select = (field, name, items, fallback, cls = '') =>
+  const select = (field, name, items, fallback, cls = '', selectedValue = s[field] ?? fallback) =>
     '<label class="' +
     cls +
     '">' +
@@ -809,7 +796,7 @@ function properties() {
           '<option value="' +
           value +
           '" ' +
-          ((s[field] ?? fallback) === value ? 'selected' : '') +
+          (selectedValue === value ? 'selected' : '') +
           '>' +
           (label || value[0].toUpperCase() + value.slice(1)) +
           '</option>'
@@ -846,7 +833,8 @@ function properties() {
   const spacing = [
     select('align', 'Horizontal', ['start|Left', 'center', 'end|Right'], text ? 'start' : 'center'),
     select('vAlign', 'Vertical', ['start|Top', 'center', 'end|Bottom'], 'center'),
-    input('padding', 'Padding (px)', 0, 32, s.padding ?? 0, 'full'),
+    input('padding', 'Padding (px)', 0, 32, s.padding ?? 0),
+    input('contentWidth', 'Content (%)', 20, 100, s.contentWidth ?? 100),
   ];
   const fields = [],
     labels = [],
@@ -873,12 +861,25 @@ function properties() {
     );
   }
   if (adjustableControl) {
-    colors.push(select('controlColorMode', 'Colors', ['theme', 'custom'], 'theme', 'full'));
+    colors.push(
+      select(
+        'controlColorMode',
+        'Colors',
+        ['|Hardware finish', 'theme|Follow theme', 'custom'],
+        '',
+        'full',
+      ),
+    );
     if (s.controlColorMode === 'custom')
       colors.push(
         color('controlFaceColor', s.rotary ? 'Knob' : 'Rail', '#515960'),
         color('controlIndicatorColor', 'Indicator', '#eceff2'),
       );
+  }
+  if (text || (supportsButtonStyle(s.id) && !['transport', 'modes', 'rating'].includes(key))) {
+    fields.push(select('icon', 'Icon', playerIcons, 'default', 'full'));
+    if (text && s.icon && s.icon !== 'default' && s.icon !== 'none')
+      size.push(input('iconSize', 'Icon (px)', 12, 64, s.iconSize ?? 20, 'full'));
   }
   if (text) {
     size.push(select('textSize', 'Text size', ['small', 'normal', 'large'], 'normal', 'full'));
@@ -964,18 +965,35 @@ function properties() {
       } else fields.push(select('mediaLabel', 'Label', ['artwork', 'track'], 'artwork'));
     }
   } else if (key === 'volume') {
-    fields.push(check('rotary', 'Rotary knob'));
+    fields.unshift(
+      select(
+        'volumeStyle',
+        'Volume style',
+        ['slider|Slider', 'rotary|Rotary knob'],
+        s.rotary ? 'rotary' : 'slider',
+        'full',
+      ),
+    );
   } else if (bars.includes(key)) {
-    fields.push(check('rotary', 'Rotary knob'));
-    if (!s.rotary)
-      fields.push(
-        select(
-          'seekStyle',
-          'Seek bar',
-          ['standard', 'waveform', 'animated', 'meter', 'fader', 'glow', 'lcd|LCD'],
+    fields.unshift(
+      select(
+        'seekStyle',
+        'Seek bar style',
+        [
           'standard',
-        ),
-      );
+          'animated',
+          'waveform',
+          'meter',
+          'fader',
+          'glow',
+          'lcd|LCD',
+          'rotary|Rotary knob',
+        ],
+        'standard',
+        'full',
+        s.rotary ? 'rotary' : (s.seekStyle ?? 'standard'),
+      ),
+    );
     if (!s.rotary && s.seekStyle === 'fader')
       fields.push(
         input('faderOpacity', 'Background opacity (%)', 0, 100, s.faderOpacity ?? 100, 'full'),
@@ -985,14 +1003,9 @@ function properties() {
       check('showDuration', 'Duration', true),
       check('showRemaining', 'Remaining time'),
     );
-  } else if (
-    parts[key] &&
-    !['artwork', 'elapsed', 'duration', 'remaining', 'up-next', 'queue-panel', 'quality'].includes(
-      key,
-    )
-  ) {
-    if (key !== 'rating') size.push(sizing('Icon size'));
-    if (s.iconMode !== 'fill' || key === 'rating')
+  } else if (supportsButtonStyle(s.id)) {
+    size.push(sizing(key === 'rating' ? 'Star size' : 'Icon size'));
+    if (s.iconMode !== 'fill')
       size.push(
         input(
           'iconSize',
@@ -1006,71 +1019,79 @@ function properties() {
       fields.push(
         select('lyricsMode', 'Lyrics', ['artwork|On artwork', 'sheet|Sheet'], 'artwork', 'full'),
       );
-    if (key !== 'rating') {
+    const inherited = deckKey(
+      layout.sections.find((tile) => tile.id === 'player-artwork'),
+      s.id,
+    );
+    fields.push(
+      select(
+        'buttonStyle',
+        'Button style',
+        [
+          '|Auto · ' + (inherited || 'outline'),
+          'outline',
+          'deck',
+          'round',
+          'rocker',
+          'square',
+          'bar',
+          'piano',
+          'lit',
+          'keycap',
+          'glass',
+          'glass-round',
+          'recessed',
+          'push',
+        ],
+        '',
+        'full',
+      ),
+    );
+    if ((s.buttonStyle ?? inherited ?? 'outline') !== 'outline') {
       fields.push(
         select(
-          'buttonStyle',
-          'Button style',
+          'buttonFinish',
+          'Button finish',
           [
-            'outline',
-            'deck',
-            'round',
-            'rocker',
-            'square',
-            'bar',
-            'piano',
-            'lit',
-            'keycap',
-            'glass',
-            'glass-round',
-            'recessed',
-            'push',
+            '|Original',
+            'silver|Brushed silver',
+            'graphite',
+            'bronze',
+            'gold',
+            'black',
+            'piano-black|Piano black',
           ],
-          'outline',
+          '',
+          'full',
+        ),
+        select(
+          'buttonOrientation',
+          'Key orientation',
+          ['|Auto', 'horizontal', 'vertical'],
+          '',
           'full',
         ),
       );
-      if (s.buttonStyle && s.buttonStyle !== 'outline') {
-        fields.push(
-          select(
-            'buttonFinish',
-            'Button finish',
-            [
-              '|Original',
-              'silver|Brushed silver',
-              'graphite',
-              'bronze',
-              'gold',
-              'black',
-              'piano-black|Piano black',
-            ],
-            '',
-            'full',
-          ),
-          select(
-            'buttonOrientation',
-            'Key orientation',
-            ['|Auto', 'horizontal', 'vertical'],
-            '',
-            'full',
-          ),
-        );
-        colors.push(color('buttonColor', 'Button face', '#161c23'));
-      }
-      colors.push(color('buttonIconColor', 'Icon color', '#f9faf1'));
-      labels.push(check('showLabel', 'Show label'));
-      if (s.showLabel)
-        labels.push(
-          string('labelName', 'Label', s.labelName || '', 64),
-          select('labelPosition', 'Label position', ['above', 'below'], 'below', 'full'),
-        );
+      colors.push(color('buttonColor', 'Button face', '#161c23'));
     }
+    colors.push(color('buttonIconColor', 'Icon color', '#f9faf1'));
   }
-  if (
-    (adjustableControl && s.rotary) ||
-    (labels.length && !adjustableControl) ||
-    s.artworkStyle === 'cassette'
-  )
+  if (['elapsed', 'duration', 'remaining'].includes(key))
+    fields.push(
+      select('infoStyle', 'Style', ['plain', 'display', 'engraved', 'label', 'sleeve'], 'plain'),
+      select('textOrientation', 'Orientation', ['horizontal', 'vertical'], 'horizontal'),
+    );
+  if (text || supportsButtonStyle(s.id) || usesFieldCaption(s.id)) {
+    const defaultLabel = defaultFieldLabel(s);
+    if (!(s.icon === 'none' && supportsButtonStyle(s.id)))
+      labels.push(check('showLabel', 'Show label', defaultLabel));
+    if (s.showLabel ?? defaultLabel)
+      labels.push(
+        string('labelName', 'Label', s.labelName || '', 64),
+        select('labelPosition', 'Label position', ['above', 'below'], 'below', 'full'),
+      );
+  }
+  if ((adjustableControl && s.rotary) || supportsButtonStyle(s.id) || s.artworkStyle === 'cassette')
     playback.push(
       select('buttonHaptics', 'Haptics', ['|Default', 'soft', 'firm', 'off'], '', 'full'),
     );
@@ -1124,6 +1145,13 @@ inspector.onchange = (e) => {
         ? input.checked
         : input.value;
   if (['x', 'y', 'w', 'h'].includes(key)) patch({ grid: { ...current().grid, [key]: value } });
+  else if (key === 'artworkFinish' && linked(current()) && sharedFinish(value))
+    patch({ artworkFinish: value, playerFinish: value });
+  else if (key === 'icon' && value === 'none' && supportsButtonStyle(current().id))
+    patch({ icon: value, showLabel: true });
+  else if (key === 'volumeStyle') patch({ rotary: value === 'rotary' });
+  else if (key === 'seekStyle')
+    patch(value === 'rotary' ? { rotary: true } : { rotary: false, seekStyle: value });
   else patch({ [key]: value === '' && input.tagName === 'SELECT' ? undefined : value });
 };
 canvas.onclick = (e) => {
