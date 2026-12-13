@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Paper",
+  "corners": 6,
+  "spacing": 16,
+  "typeface": "sans",
+  "colors": {
+    "bg": "#f8f5ed",
+    "surface": "#fffdf6",
+    "raised": "#eee9dc",
+    "text": "#201e19",
+    "muted": "#615c51",
+    "accent": "#754020",
+    "on-accent": "#fffaee",
+    "line": "#a89d89"
+  }
+}

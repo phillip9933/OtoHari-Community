@@ -1,0 +1,17 @@
+{
+  "name": "Cassette deck",
+  "author": "OtoHari",
+  "description": "A graphite cassette deck with a rotary volume knob and piano keys.",
+  "tags": [
+    "Cassette",
+    "Built-in"
+  ],
+  "cover": "amber",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "Built into OtoHari 1.8.0."
+    }
+  ]
+}

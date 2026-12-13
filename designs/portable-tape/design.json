@@ -1,0 +1,17 @@
+{
+  "name": "Portable cassette",
+  "author": "OtoHari",
+  "description": "A cobalt portable cassette with side controls and a track label.",
+  "tags": [
+    "Cassette",
+    "Built-in"
+  ],
+  "cover": "blue",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "Built into OtoHari 1.8.0."
+    }
+  ]
+}

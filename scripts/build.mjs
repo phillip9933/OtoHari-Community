@@ -4,12 +4,15 @@ import { readCatalog } from './catalog.mjs';
 import { sync } from './github.mjs';
 
 const designs = readCatalog();
+const archived = readCatalog('archive');
+const all = [...designs, ...archived];
+assert.equal(new Set(all.map((d) => d.id)).size, all.length, 'Design IDs cannot be reused');
 const mode = process.argv[2] ?? 'local';
 assert(['publish', 'refresh', 'local'].includes(mode));
-if (mode !== 'local') await sync(designs, mode === 'publish');
+if (mode !== 'local') await sync(all, mode === 'publish');
 cpSync('site', 'dist', { recursive: true });
 const previews = {};
-for (const d of designs) {
+for (const d of all) {
   previews[d.id] = {};
   for (const version of d.versions) {
     const preview = {};
@@ -28,5 +31,10 @@ for (const d of designs) {
 }
 const catalog = { schemaVersion: 1, updatedAt: new Date().toISOString(), designs };
 writeFileSync('dist/catalog.json', JSON.stringify(catalog, null, 2) + '\n');
-writeFileSync('dist/previews.json', JSON.stringify({ previews }));
+const entries = (rows) => Object.fromEntries(rows.map((d) => [d.id, previews[d.id]]));
+writeFileSync('dist/previews.json', JSON.stringify({ previews: entries(designs) }));
+writeFileSync(
+  'dist/archive.json',
+  JSON.stringify({ designs: archived, previews: entries(archived) }),
+);
 console.log('Built ' + designs.length + ' designs in dist/');

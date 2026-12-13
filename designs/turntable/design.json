@@ -1,0 +1,17 @@
+{
+  "name": "Record player",
+  "author": "OtoHari",
+  "description": "A walnut turntable with volume beside the record and track details below.",
+  "tags": [
+    "Vinyl",
+    "Built-in"
+  ],
+  "cover": "green",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "Built into OtoHari 1.8.0."
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "format": "droppedneedle-player-layout",
+  "version": 3,
+  "sections": [
+    {
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 40
+      },
+      "artworkStyle": "cassette",
+      "artworkFinish": "graphite",
+      "artworkBehind": true,
+      "playerFinish": "graphite",
+      "id": "player-artwork",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 21,
+        "y": 22,
+        "w": 4,
+        "h": 3
+      },
+      "id": "player-favorite",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 25,
+        "y": 22,
+        "w": 4,
+        "h": 3
+      },
+      "id": "player-more",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 2,
+        "y": 26,
+        "w": 26,
+        "h": 3
+      },
+      "seekStyle": "meter",
+      "id": "player-timeline",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 6,
+        "y": 29,
+        "w": 18,
+        "h": 2
+      },
+      "iconSize": 24,
+      "id": "player-rating",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 0,
+        "y": 31,
+        "w": 6,
+        "h": 5
+      },
+      "iconSize": 22,
+      "id": "player-repeat",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 6,
+        "y": 31,
+        "w": 6,
+        "h": 5
+      },
+      "buttonStyle": "piano",
+      "buttonFinish": "piano-black",
+      "iconSize": 28,
+      "id": "player-previous",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 12,
+        "y": 31,
+        "w": 6,
+        "h": 5
+      },
+      "buttonStyle": "piano",
+      "buttonFinish": "piano-black",
+      "buttonColor": "#247976",
+      "iconSize": 42,
+      "id": "player-toggle",
+      "title": "",
+      "preview": true,
+      "icon": "play"
+    },
+    {
+      "grid": {
+        "x": 18,
+        "y": 31,
+        "w": 6,
+        "h": 5
+      },
+      "buttonStyle": "piano",
+      "buttonFinish": "piano-black",
+      "iconSize": 28,
+      "id": "player-next",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 24,
+        "y": 31,
+        "w": 6,
+        "h": 5
+      },
+      "iconSize": 22,
+      "id": "player-shuffle",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 3,
+        "y": 36,
+        "w": 8,
+        "h": 4
+      },
+      "id": "player-lyrics",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 11,
+        "y": 36,
+        "w": 8,
+        "h": 4
+      },
+      "id": "player-output",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 19,
+        "y": 36,
+        "w": 8,
+        "h": 4
+      },
+      "id": "player-queue",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 24,
+        "y": 1,
+        "w": 5,
+        "h": 5
+      },
+      "rotary": true,
+      "id": "player-volume",
+      "title": "",
+      "preview": true
+    }
+  ]
+}

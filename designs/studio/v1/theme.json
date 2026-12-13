@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Studio",
+  "corners": 12,
+  "spacing": 16,
+  "typeface": "sans",
+  "colors": {
+    "bg": "#131c20",
+    "surface": "#1b272c",
+    "raised": "#26373e",
+    "text": "#f3f6f1",
+    "muted": "#adbfbd",
+    "accent": "#b5ebc5",
+    "on-accent": "#11251b",
+    "line": "#52645f"
+  }
+}

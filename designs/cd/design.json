@@ -1,0 +1,17 @@
+{
+  "name": "Portable CD player",
+  "author": "OtoHari",
+  "description": "A round portable CD player with controls across the lower edge of the lid.",
+  "tags": [
+    "CD",
+    "Built-in"
+  ],
+  "cover": "ember",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "Built into OtoHari 1.8.0."
+    }
+  ]
+}

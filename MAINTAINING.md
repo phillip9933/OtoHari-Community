@@ -13,6 +13,12 @@ Use both file flags for a pack. For revisions, omit files that have not changed.
 
 Inspect the changes, run the tests and local build, preview the design, then commit only that design directory. Review the diff before merging to main. Only trusted maintainers should change published records or workflows. Changes to existing download bytes will fail the publication check. Keep the original ID and add a version. To remove a design from the gallery, remove its directory after review. Previously published release files, reactions and Git history require separate handling.
 
+## App presets
+
+The first set comes from OtoHari 1.8.0 at commit `a0e536e113cc53733c545d980a9ebf15d172da0d`. For each ID in `mobile/src/lib/player/mediaPresets.ts`, use `exportPlayerStyle(playerPreset(id, 'player'))` and check it with `importPlayerStyle`. This collection targets portrait phones. Use `presets` and `asTheme({ mode })` for dark, light and midnight from `mobile/src/lib/appearance/theme.ts`, with the palettes compiled by the mobile Vite config. System resolves to light or dark. Verify each theme with `readTheme`.
+
+Keep published files immutable. For app changes, add a version to the existing design. Keep the picker order in `scripts/catalog.mjs` in sync. The original samples in `archive/` retain their download files, reactions, bookmarks and links through `archive.json`. Their IDs remain reserved.
+
 ## Publishing
 
 Use GitHub Pages with GitHub Actions as the source. Main builds create one GitHub issue per design for reactions and add files to the gallery release. Keep the hidden marker in each issue. Scheduled builds refresh statistics from the GitHub API. If a run fails, inspect the Gallery workflow, fix the cause and rerun. Builds reuse matching files and posts. No service credentials belong in the client.

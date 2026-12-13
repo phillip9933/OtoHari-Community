@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Dusk",
+  "base": "midnight",
+  "corners": 12,
+  "spacing": 16,
+  "typeface": "sans",
+  "colors": {
+    "bg": "#1c141f",
+    "surface": "#2a2030",
+    "raised": "#392b42",
+    "text": "#fff3f8",
+    "muted": "#c7b4c9",
+    "accent": "#ffba9e",
+    "on-accent": "#341d24",
+    "line": "#8a728d"
+  }
+}

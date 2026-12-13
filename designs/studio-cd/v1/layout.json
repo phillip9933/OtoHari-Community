@@ -1,0 +1,235 @@
+{
+  "format": "droppedneedle-player-layout",
+  "version": 3,
+  "sections": [
+    {
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 40
+      },
+      "artworkStyle": "cd",
+      "artworkFinish": "silver",
+      "mediaLabel": "track",
+      "artworkBehind": true,
+      "playerFinish": "graphite",
+      "id": "player-artwork",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 1,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "id": "player-close",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 8,
+        "y": 0,
+        "w": 13,
+        "h": 4
+      },
+      "rotary": false,
+      "id": "player-volume",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 25,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "id": "player-output",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 3,
+        "y": 24,
+        "w": 18,
+        "h": 2
+      },
+      "infoStyle": "label",
+      "maxLines": 1,
+      "id": "player-title",
+      "title": "",
+      "preview": true,
+      "vAlign": "end"
+    },
+    {
+      "grid": {
+        "x": 3,
+        "y": 26,
+        "w": 18,
+        "h": 2
+      },
+      "infoStyle": "label",
+      "maxLines": 1,
+      "id": "player-artist",
+      "title": "",
+      "preview": true,
+      "textSize": "small"
+    },
+    {
+      "grid": {
+        "x": 22,
+        "y": 24,
+        "w": 6,
+        "h": 4
+      },
+      "infoStyle": "display",
+      "id": "player-elapsed",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 3,
+        "y": 28,
+        "w": 24,
+        "h": 3
+      },
+      "seekStyle": "meter",
+      "showElapsed": false,
+      "showDuration": false,
+      "id": "player-timeline",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 3,
+        "y": 31,
+        "w": 7,
+        "h": 6
+      },
+      "iconMode": "fill",
+      "buttonOrientation": "vertical",
+      "buttonStyle": "keycap",
+      "buttonFinish": "silver",
+      "labelName": "PREV",
+      "iconSize": 28,
+      "id": "player-previous",
+      "title": "",
+      "preview": true,
+      "showLabel": true
+    },
+    {
+      "grid": {
+        "x": 11,
+        "y": 31,
+        "w": 8,
+        "h": 6
+      },
+      "iconMode": "fill",
+      "buttonOrientation": "vertical",
+      "buttonStyle": "keycap",
+      "buttonFinish": "silver",
+      "buttonColor": "#335b70",
+      "buttonIconColor": "#fff2d9",
+      "labelName": "PLAY / PAUSE",
+      "iconSize": 42,
+      "id": "player-toggle",
+      "title": "",
+      "preview": true,
+      "icon": "play",
+      "showLabel": true
+    },
+    {
+      "grid": {
+        "x": 20,
+        "y": 31,
+        "w": 7,
+        "h": 6
+      },
+      "iconMode": "fill",
+      "buttonOrientation": "vertical",
+      "buttonStyle": "keycap",
+      "buttonFinish": "silver",
+      "labelName": "NEXT",
+      "iconSize": 28,
+      "id": "player-next",
+      "title": "",
+      "preview": true,
+      "showLabel": true
+    },
+    {
+      "grid": {
+        "x": 2,
+        "y": 37,
+        "w": 4,
+        "h": 3
+      },
+      "iconSize": 22,
+      "id": "player-repeat",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 6,
+        "y": 37,
+        "w": 4,
+        "h": 3
+      },
+      "iconSize": 22,
+      "id": "player-shuffle",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 10,
+        "y": 37,
+        "w": 4,
+        "h": 3
+      },
+      "id": "player-favorite",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 14,
+        "y": 37,
+        "w": 4,
+        "h": 3
+      },
+      "id": "player-lyrics",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 18,
+        "y": 37,
+        "w": 4,
+        "h": 3
+      },
+      "id": "player-queue",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 22,
+        "y": 37,
+        "w": 5,
+        "h": 3
+      },
+      "id": "player-more",
+      "title": "",
+      "preview": true
+    }
+  ]
+}

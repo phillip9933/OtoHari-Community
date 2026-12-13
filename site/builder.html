@@ -24,9 +24,8 @@
         <a href="./">Gallery</a>
         <button id="import"><i data-icon="upload"></i>Import</button>
         <input id="file" type="file" accept=".json,application/json" hidden />
-        <button class="primary" id="export" disabled>
-          <i data-icon="download"></i>Export JSON
-        </button>
+        <button id="save" class="primary" disabled><i data-icon="bookmark"></i>Save</button>
+        <button id="export" disabled><i data-icon="download"></i>Export<span> JSON</span></button>
       </nav>
     </header>
     <main>
@@ -36,6 +35,7 @@
           <option value="">Load a template…</option>
           <option value="blank">Blank canvas</option>
         </select>
+        <button id="projects" disabled><i data-icon="bookmark"></i>My layouts</button>
         <div class="row">
           <h2>Elements <span id="count"></span></h2>
           <button class="add" id="add"><i data-icon="plus"></i>Add</button>
@@ -54,13 +54,16 @@
           <button id="redo" aria-label="Redo" title="Redo (Ctrl or Cmd + Shift + Z)">
             <i data-icon="redo"></i>
           </button>
-          <span></span>
+          <select id="phone" aria-label="Preview phone">
+            <option value="pixel">Pixel 9</option>
+            <option value="iphone">iPhone 16 Pro</option>
+          </select>
           <button id="grid" aria-pressed="false">Grid</button>
           <button id="preview" aria-pressed="false"><i data-icon="eye"></i>Preview</button>
         </div>
         <div class="workspace">
           <div class="device ember">
-            <div class="minihead"><i data-icon="down"></i>NOW PLAYING<i data-icon="more"></i></div>
+            <div class="camera" aria-hidden="true"></div>
             <div class="canvas" tabindex="0" aria-label="30 by 40 layout grid"></div>
             <div class="homebar"></div>
           </div>
@@ -72,6 +75,8 @@
         <div class="heading">Properties</div>
         <div id="inspector"></div>
         <section class="samples">
+          <label class="heading" for="theme">Preview theme</label
+          ><select id="theme"></select>
           <h2>Sample music</h2>
           <div id="covers"></div>
           <p class="hint">
@@ -79,7 +84,8 @@
             theme.
           </p>
         </section>
-        <button id="share">Share on GitHub ↗</button>
+        <button id="share">Submit to GitHub ↗</button>
+        <a class="manage" href="./#/submissions">My submissions</a>
       </aside>
     </main>
     <dialog aria-labelledby="modalHeading">

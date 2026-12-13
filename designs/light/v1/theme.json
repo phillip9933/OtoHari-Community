@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Light",
+  "base": "light",
+  "corners": 12,
+  "spacing": 16,
+  "typeface": "sans",
+  "colors": {
+    "bg": "#f6f3e8",
+    "surface": "#fffdf5",
+    "raised": "#e7eddf",
+    "text": "#0e2e1d",
+    "muted": "#3f5649",
+    "accent": "#1e6a38",
+    "on-accent": "#fffdf5",
+    "line": "#9fb49c"
+  }
+}

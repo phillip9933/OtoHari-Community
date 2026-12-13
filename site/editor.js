@@ -1,7 +1,9 @@
-import { validateLayout } from './validate.js';
+import { validateLayout, backdrop } from './validate.js';
 
 export const parts = {
   artwork: ['Artwork', 30, 20],
+  close: ['Close player', 4, 4],
+  volume: ['Volume', 9, 4],
   title: ['Track title', 22, 3],
   artist: ['Artist', 22, 2],
   album: ['Album', 20, 2],
@@ -41,10 +43,18 @@ export const fits = (sections, box, ignore) => {
     h > 0 &&
     x + w <= 30 &&
     y + h <= 40 &&
-    !sections.some(
-      ({ id, grid: g }) =>
-        id !== ignore && x < g.x + g.w && x + w > g.x && y < g.y + g.h && y + h > g.y,
-    )
+    (sections.some((s) => s.id === ignore && backdrop(s)) ||
+      !sections.some((s) => {
+        const g = s.grid;
+        return (
+          s.id !== ignore &&
+          !backdrop(s) &&
+          x < g.x + g.w &&
+          x + w > g.x &&
+          y < g.y + g.h &&
+          y + h > g.y
+        );
+      }))
   );
 };
 export function newTile(sections, key) {

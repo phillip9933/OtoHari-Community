@@ -1,4 +1,5 @@
 const paths = {
+  volume: 'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14',
   undo: 'M3 11l6-6m-6 6 6 6M4 11h10q7 0 7 8',
   redo: 'M21 11l-6-6m6 6-6 6m5-6H10q-7 0-7 8',
   artwork: 'M3 3h18v18H3zM3 16l5-5 4 4 3-3 6 6M15 8h1',
@@ -61,17 +62,42 @@ export const tracks = {
   amber: ['Rewind', 'Eastside Trio'],
   night: ['Moonlit', 'Harbor Club'],
 };
+function artwork(s, cover) {
+  const img = '<img alt="" src="art/' + cover + '.svg">';
+  const style = s.artworkStyle;
+  if (!style || style === 'cover') return img;
+  const [track, artist] = tracks[cover];
+  const label = `<span class="print">${track}<br>${artist}</span>`;
+  if (style === 'cassette')
+    return `<div class="machine tape ${s.cassetteDesign || 'original'} ${s.mediaOrientation || 'horizontal'}">
+    <div class="tape-shell">${s.mediaLabel === 'track' ? label : img}<div class="reels"><i></i><i></i></div></div></div>`;
+  if (style === 'cd')
+    return `<div class="machine disc ${s.cdDesign || 'clear'}"><div class="platter">${img}${s.mediaLabel === 'track' ? label : ''}</div></div>`;
+  return `<div class="machine record ${s.deckDesign || 'classic'}"><div class="platter">${img}</div><i class="arm"></i></div>`;
+}
 export function cell(s, cover) {
   const { x, y, w, h } = s.grid;
   let id = s.id.slice(7),
     content = '',
     cls = '';
   const [track, artist] = tracks[cover];
-  if (id === 'artwork') content = '<img alt="" src="art/' + cover + '.svg">';
+  if (id === 'artwork') {
+    content = artwork(s, cover);
+    cls =
+      (s.artworkBehind ? 'backdrop ' : '') +
+      (s.artworkStyle && s.artworkStyle !== 'cover'
+        ? 'hardware finish-' + (s.artworkFinish || 'theme')
+        : '');
+  } else if (id === 'volume')
+    content = s.rotary ? '<span class="knob"></span>' : '<div class="volume-bar"></div>';
+  else if (['elapsed', 'duration', 'remaining'].includes(id))
+    content =
+      '<small>' + { elapsed: '1:16', duration: '3:31', remaining: '−2:15' }[id] + '</small>';
   else if (id === 'title' || id === 'artist') {
     content = id === 'title' ? '<b>' + track + '</b>' : '<small>' + artist + '</small>';
-    if (s.align !== 'center') cls = 'left';
+    cls = s.align === 'end' ? 'right-text' : s.align === 'center' ? '' : 'left';
   } else if (id === 'timeline' || id === 'seek') {
+    cls = 'bar-' + (s.seekStyle || 'standard');
     content =
       s.seekStyle === 'waveform'
         ? '<div class="wave">' +
@@ -86,39 +112,57 @@ export function cell(s, cover) {
         : '<div class="seek"></div>';
   } else if (id === 'rating') content = '★★★★☆';
   else if (id === 'up-next') {
-    cls = 'queue';
+    cls = 'up-next';
     content = 'UP NEXT<br>02　 Breakwater<br>03　 Low Sun<br>04　 Pale Blue';
   } else if (id.startsWith('slot-')) content = '';
   else {
+    if (id === 'close') id = 'down';
     if (id === 'favorite') id = 'heart';
     cls = id === 'toggle' ? 'play' : id;
     content = Object.hasOwn(paths, id)
       ? icon(id)
       : '<small>' + escape(s.labelName || s.title || id) + '</small>';
   }
+  if (s.infoStyle) cls += ' info-' + s.infoStyle;
+  let style = '';
+  if (s.buttonStyle && s.buttonStyle !== 'outline') {
+    cls += ' physical key-' + s.buttonStyle;
+    style =
+      '--face:' +
+      (s.buttonColor || (s.buttonFinish === 'silver' ? '#b9c7cc' : '#161c23')) +
+      ';--mark:' +
+      (s.buttonIconColor ||
+        (s.buttonFinish === 'silver' && !s.buttonColor ? '#172328' : '#f9faf1')) +
+      ';';
+  }
   return (
     '<div class="' +
     cls +
-    '" style="grid-area:' +
+    '" style="' +
+    style +
+    'grid-area:' +
     [y + 1, x + 1, y + 1 + h, x + 1 + w].join('/') +
     '">' +
     content +
     '</div>'
   );
 }
+export function themeStyle(theme) {
+  const colors = theme?.colors;
+  return colors
+    ? '--bg:' +
+        colors.bg +
+        ';--accent:' +
+        colors.accent +
+        ';--fg:' +
+        colors.text +
+        ';font-family:' +
+        (theme.typeface === 'serif' ? 'Georgia,serif' : 'system-ui')
+    : '--bg:#090e0b;--fg:#f3f5ef;--accent:#b8ef64';
+}
 export function preview(cover, { theme, layout }) {
   const colors = theme?.colors;
-  const style = colors
-    ? '--bg:' +
-      colors.bg +
-      ';--accent:' +
-      colors.accent +
-      ';--fg:' +
-      colors.text +
-      ';font-family:' +
-      (theme.typeface === 'serif' ? 'Georgia,serif' : 'system-ui')
-    : '';
-  const head = icon('down') + 'NOW PLAYING' + icon('more');
+  const style = themeStyle(theme);
   const inner = layout
     ? '<div class="canvas">' + layout.sections.map((s) => cell(s, cover)).join('') + '</div>'
     : '<div class="library"><strong>Library</strong><img alt="" src="art/' +
@@ -144,7 +188,6 @@ export function preview(cover, { theme, layout }) {
     '.svg)"><div class="player" style="' +
     style +
     '">' +
-    (layout ? '<div class="minihead">' + head + '</div>' : '') +
     inner +
     '</div></div>'
   );

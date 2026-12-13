@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Dark",
+  "base": "dark",
+  "corners": 12,
+  "spacing": 16,
+  "typeface": "sans",
+  "colors": {
+    "bg": "#090e0b",
+    "surface": "#121913",
+    "raised": "#263128",
+    "text": "#f3f5ef",
+    "muted": "#bac9b8",
+    "accent": "#b8ef64",
+    "on-accent": "#121a12",
+    "line": "#4d604d"
+  }
+}

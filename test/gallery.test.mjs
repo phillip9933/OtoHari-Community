@@ -89,12 +89,12 @@ test('a creator can rename a pack and replace only its theme in v2', () => {
       {
         issue: '1',
         id: 'glass',
-        layout: path('afterglow', 'layout'),
-        theme: path('linen', 'theme'),
+        layout: path('classic', 'layout'),
+        theme: path('paper', 'theme'),
       },
       fixture,
     );
-    prepare({ issue: '2', id: 'glass', theme: path('orchard', 'theme') }, fixture);
+    prepare({ issue: '2', id: 'glass', theme: path('studio', 'theme') }, fixture);
     const [current] = readCatalog();
     assert.equal(current.name, 'Sea glass');
     assert.equal(current.ownerId, 42);

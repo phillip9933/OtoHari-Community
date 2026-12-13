@@ -9,6 +9,7 @@ const labels = { layout: 'Player layout', theme: 'App theme', pack: 'Design pack
 const latest = (d) => d.versions.at(-1);
 let catalog,
   previews,
+  archived = [],
   kind = 'layout',
   savedOnly = false,
   saved = new Set();
@@ -30,7 +31,7 @@ function numbers(d) {
 function render() {
   const q = $('input').value.toLowerCase().trim(),
     sort = $('select').value;
-  const rows = catalog.designs.filter(
+  const rows = (savedOnly ? [...catalog.designs, ...archived] : catalog.designs).filter(
     (d) =>
       d.kind === kind &&
       (!savedOnly || saved.has(d.id)) &&
@@ -49,14 +50,16 @@ function render() {
       ? 'No designs match your search.'
       : savedOnly
         ? 'No saved designs in this category. Use the bookmark to save one.'
-        : 'No designs yet.';
+        : kind === 'pack'
+          ? 'No packs yet. Submit a layout and a theme together to share a pack.'
+          : 'No designs yet.';
   gallery.innerHTML = rows
     .map(
       (d) => `<article>
     <button class="open" data-open="${d.id}">${preview(d.cover, previews[d.id][latest(d).version])}
     <span class="cardTitle">${escape(d.name)}</span></button>
     <button class="save" aria-label="Save ${escape(d.name)}" data-save="${d.id}" aria-pressed="${saved.has(d.id)}">${icon('bookmark')}</button>
-    <div class="by"><span>${d.author === 'OtoHari' && !d.ownerId ? 'OtoHari starter' : 'by ' + escape(d.author)}</span>${numbers(d)}</div>
+    <div class="by"><span>${d.author === 'OtoHari' && !d.ownerId ? (archived.includes(d) ? 'Archived sample' : 'OtoHari built-in') : 'by ' + escape(d.author)}</span>${numbers(d)}</div>
   </article>`,
     )
     .join('');
@@ -159,8 +162,32 @@ function submit() {
     <p>Edit pending requests in <strong>My submissions</strong>. For a published design, open its gallery page and choose <strong>Submit an edit or new version</strong> with the same GitHub account. We review changes before publishing them.</p>
     </div>`);
 }
+function account() {
+  const login = 'https://github.com/login?return_to=' + encodeURIComponent(mySubmissions);
+  show(`<div class="info"><h2 id="heading">My submissions</h2>
+  <p>GitHub manages your account. Sign in to see open and closed submissions for layouts, themes and packs.</p>
+  <div class="actions">${link(login, 'Sign in with GitHub ↗', true)} ${link(mySubmissions, 'Already signed in? View submissions ↗')}</div>
+  <h3>Pending review</h3><p>Open your issue on GitHub and edit the first post to update its files or description.</p>
+  <h3>Published designs</h3><p>Find your design by GitHub username and choose <strong>Submit an edit or new version</strong>. Use the account that first submitted it.</p>
+  <input id="creator" aria-label="GitHub username" placeholder="GitHub username" autocomplete="off" maxlength="39"><div id="mine" class="actions" aria-live="polite"></div>
+  <p>Private layouts saved in this browser are in the <a href="builder.html">builder</a> under My layouts.</p></div>`);
+  $('#creator').oninput = (e) => {
+    const user = e.target.value.trim().replace(/^@/, '').toLowerCase();
+    const matches =
+      catalog?.designs.filter((d) => d.ownerId && d.author.toLowerCase() === user) || [];
+    $('#mine').innerHTML = !user
+      ? ''
+      : matches
+          .map(
+            (d) =>
+              `<a class="button" href="#${d.id}">${escape(d.name)} · ${labels[d.kind]} v${latest(d).version}</a>`,
+          )
+          .join('') || 'No published designs for this username.';
+  };
+}
 function route() {
-  const design = catalog.designs.find((d) => d.id === location.hash.slice(1));
+  if (location.hash === '#/submissions') return account();
+  const design = [...catalog.designs, ...archived].find((d) => d.id === location.hash.slice(1));
   if (design) detail(design);
   else dialog.close();
 }
@@ -174,6 +201,9 @@ dialog.onclick = (e) => {
 };
 $('#help').onclick = () => help();
 $('#submit').onclick = submit;
+$('#account').onclick = () => {
+  location.hash = '/submissions';
+};
 async function load() {
   const get = async (name) => {
     const r = await fetch(name, { cache: 'no-cache' });
@@ -181,6 +211,15 @@ async function load() {
     return r.json();
   };
   [catalog, { previews }] = await Promise.all([get('catalog.json'), get('previews.json')]);
+  try {
+    const archive = await get('archive.json');
+    archived = archive.designs;
+    Object.assign(previews, archive.previews);
+  } catch {}
+  for (const d of catalog.designs)
+    for (const data of Object.values(previews[d.id])) {
+      if (data.layout && !data.theme) data.theme = previews.dark?.[1].theme;
+    }
   $('#timestamp').textContent =
     'Counts updated ' +
     new Date(catalog.updatedAt).toLocaleString(undefined, {

@@ -1,0 +1,17 @@
+{
+  "name": "Dusk",
+  "author": "OtoHari",
+  "description": "Plum surfaces with peach accents.",
+  "tags": [
+    "Dark",
+    "Built-in"
+  ],
+  "cover": "bloom",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "Built into OtoHari 1.8.0."
+    }
+  ]
+}

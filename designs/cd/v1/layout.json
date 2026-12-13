@@ -1,0 +1,216 @@
+{
+  "format": "droppedneedle-player-layout",
+  "version": 3,
+  "sections": [
+    {
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 40
+      },
+      "artworkStyle": "cd",
+      "artworkFinish": "graphite",
+      "cdDesign": "portable",
+      "artworkBehind": true,
+      "playerFinish": "graphite",
+      "id": "player-artwork",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 1,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "id": "player-close",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 25,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "id": "player-output",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 25,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "id": "player-more",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 4,
+        "y": 23,
+        "w": 6,
+        "h": 5
+      },
+      "iconMode": "fill",
+      "buttonOrientation": "horizontal",
+      "buttonStyle": "recessed",
+      "buttonFinish": "black",
+      "iconSize": 28,
+      "id": "player-previous",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 12,
+        "y": 23,
+        "w": 6,
+        "h": 5
+      },
+      "iconMode": "fill",
+      "buttonOrientation": "horizontal",
+      "buttonStyle": "recessed",
+      "buttonFinish": "black",
+      "buttonIconColor": "#fff2d9",
+      "iconSize": 42,
+      "id": "player-toggle",
+      "title": "",
+      "preview": true,
+      "icon": "play"
+    },
+    {
+      "grid": {
+        "x": 20,
+        "y": 23,
+        "w": 6,
+        "h": 5
+      },
+      "iconMode": "fill",
+      "buttonOrientation": "horizontal",
+      "buttonStyle": "recessed",
+      "buttonFinish": "black",
+      "iconSize": 28,
+      "id": "player-next",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 3,
+        "y": 28,
+        "w": 24,
+        "h": 2
+      },
+      "infoStyle": "sleeve",
+      "maxLines": 1,
+      "id": "player-title",
+      "title": "",
+      "preview": true,
+      "vAlign": "end"
+    },
+    {
+      "grid": {
+        "x": 3,
+        "y": 30,
+        "w": 24,
+        "h": 2
+      },
+      "infoStyle": "sleeve",
+      "maxLines": 1,
+      "id": "player-artist",
+      "title": "",
+      "preview": true,
+      "textSize": "small"
+    },
+    {
+      "grid": {
+        "x": 3,
+        "y": 32,
+        "w": 24,
+        "h": 3
+      },
+      "seekStyle": "lcd",
+      "showElapsed": true,
+      "showDuration": true,
+      "id": "player-timeline",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 2,
+        "y": 35,
+        "w": 9,
+        "h": 4
+      },
+      "rotary": false,
+      "id": "player-volume",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 11,
+        "y": 35,
+        "w": 3,
+        "h": 4
+      },
+      "iconSize": 22,
+      "id": "player-repeat",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 14,
+        "y": 35,
+        "w": 3,
+        "h": 4
+      },
+      "iconSize": 22,
+      "id": "player-shuffle",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 17,
+        "y": 35,
+        "w": 3,
+        "h": 4
+      },
+      "id": "player-lyrics",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 20,
+        "y": 35,
+        "w": 3,
+        "h": 4
+      },
+      "id": "player-queue",
+      "title": "",
+      "preview": true
+    },
+    {
+      "grid": {
+        "x": 23,
+        "y": 35,
+        "w": 4,
+        "h": 4
+      },
+      "id": "player-favorite",
+      "title": "",
+      "preview": true
+    }
+  ]
+}

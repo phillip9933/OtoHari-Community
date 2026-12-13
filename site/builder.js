@@ -1,6 +1,7 @@
-import { cell, escape, icon, tracks } from './preview.js';
+import { projects } from './projects.js';
+import { cell, themeStyle, escape, icon, tracks } from './preview.js';
 import { blank, part, label, parts, fits, newTile, changeBox, encode } from './editor.js';
-import { covers, parseFile } from './validate.js';
+import { covers, validateTheme, parseFile } from './validate.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('.canvas'),
@@ -20,7 +21,9 @@ const textParts = ['title', 'artist', 'album', 'text'];
 const bars = ['timeline', 'seek'];
 const history = [],
   future = [];
-const templates = new Map();
+const templates = new Map(),
+  themes = new Map();
+let project = null;
 let layout = blank(),
   selected = '',
   cover = 'ember',
@@ -49,23 +52,37 @@ function message(text) {
 }
 function persist() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ layout, cover }));
-    $('#saveStatus').textContent = 'Draft saved in this browser';
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        layout,
+        cover,
+        project,
+        phone: $('#phone').value,
+        theme: $('#theme').value,
+        revision: 2,
+      }),
+    );
+    $('#saveStatus').textContent = project
+      ? 'Working draft · ' + project.name
+      : 'Draft saved in this browser';
   } catch {
     $('#saveStatus').textContent = 'Storage unavailable · export to save';
   }
 }
 function snapshot() {
-  return { layout, selected, cover };
+  return { layout, selected, cover, project, theme: $('#theme').value };
 }
 function restore(state) {
   layout = state.layout;
+  project = state.project || null;
+  $('#theme').value = themes.has(state.theme) ? state.theme : 'dark';
   selected = state.selected;
   cover = state.cover;
   persist();
   render();
 }
-function commit(next, id = selected, sample = cover) {
+function commit(next, id = selected, sample = cover, ref = project, theme = $('#theme').value) {
   try {
     if (next.sections.length) encode(next);
   } catch (error) {
@@ -77,7 +94,7 @@ function commit(next, id = selected, sample = cover) {
   if (history.length > 80) history.shift();
   future.length = 0;
   message('');
-  restore({ layout: next, selected: id, cover: sample });
+  restore({ layout: next, selected: id, cover: sample, project: ref, theme });
   return true;
 }
 function travel(from, to) {
@@ -98,9 +115,9 @@ function patch(changes) {
     sections: layout.sections.map((s) => (s.id === selected ? { ...s, ...changes } : s)),
   });
 }
-function loadLayout(data, sample) {
+function loadLayout(data, sample, ref = null, theme) {
   const id = data.sections.find((s) => s.id === 'player-title')?.id || data.sections[0]?.id || '';
-  commit(data, id, sample);
+  commit(data, id, sample, ref, theme);
 }
 function remove() {
   const sections = layout.sections.filter((s) => s.id !== selected);
@@ -108,7 +125,7 @@ function remove() {
 }
 function show(html) {
   $('#modal').innerHTML = html;
-  modal.showModal();
+  if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
 }
 function add() {
@@ -189,6 +206,101 @@ $('#file').onchange = async (e) => {
     message('Import failed. ' + error.message);
   }
 };
+function saveDialog() {
+  if (!layout.sections.length) return;
+  show(`<h2 id="modalHeading">Save layout</h2>
+    <label for="projectName">Layout name</label>
+    <input id="projectName" maxlength="60" placeholder="My player" value="${escape(project?.name || '')}">
+    <p>Private to this browser. Export JSON to back up a copy or move it to another device.</p>
+    <div class="actions">
+      <button class="primary" id="saveHere">${project ? 'Update saved layout' : 'Save in browser'}</button>
+      ${project ? '<button class="button" id="duplicate">Save a copy</button>' : ''}
+      <button class="button" id="backup">Export JSON</button>
+    </div><p role="alert"></p>`);
+  const name = $('#projectName');
+  function save(copy) {
+    try {
+      const saved = projects(localStorage).save(
+        { name: name.value, layout, cover, theme: $('#theme').value },
+        copy ? null : project,
+      );
+      project = reference(saved);
+      // Undo affects layout contents, never the version of a named save.
+      for (const state of [...history, ...future]) {
+        if (state.project?.id === project.id) state.project = project;
+      }
+      persist();
+      modal.close();
+      message('Saved “' + saved.name + '” in My layouts.');
+    } catch (e) {
+      $('#modal [role=alert]').textContent =
+        e instanceof DOMException
+          ? 'Browser storage is unavailable or full. Export JSON to keep a copy.'
+          : e.message;
+    }
+  }
+  $('#saveHere').onclick = () => save(false);
+  if (project) $('#duplicate').onclick = () => save(true);
+  $('#backup').onclick = download;
+  name.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.isComposing) save(false);
+  };
+  name.select();
+}
+function reference({ id, revision, name }) {
+  return { id, revision, name };
+}
+function library() {
+  let items;
+  try {
+    items = projects(localStorage).list();
+  } catch {}
+  show(`<h2 id="modalHeading">My layouts</h2><p>${!items ? 'Browser storage is unavailable. Export JSON to save your work.' : items.length ? 'These copies live in this browser. Opening one replaces the working draft. Undo restores it.' : 'Use Save to keep a named layout in this browser.'}</p>
+    ${(items || [])
+      .map(
+        (item, i) => `<div class="project">
+    <button data-open="${i}">${escape(item.name)}<small>${new Date(item.updated).toLocaleString()} · Open</small></button>
+    <button data-remove="${i}" aria-label="Delete ${escape(item.name)}">${icon('trash')}</button></div>`,
+      )
+      .join('')}
+    <p role="alert"></p>`);
+  for (const button of document.querySelectorAll('.project button'))
+    button.onclick = () => {
+      const { open, remove } = button.dataset;
+      try {
+        if (open !== undefined) {
+          const item = projects(localStorage).get(items[open].id);
+          modal.close();
+          loadLayout(item.layout, item.cover, reference(item), item.theme);
+          message('Opened “' + item.name + '”. Undo to go back.');
+        } else {
+          const item = items[remove];
+          if (!confirm('Delete “' + item.name + '” from My layouts?')) return;
+          projects(localStorage).remove(item);
+          for (const state of [...history, ...future])
+            if (state.project?.id === item.id) state.project = null;
+          if (item.id === project?.id) {
+            project = null;
+            persist();
+          }
+          library();
+        }
+      } catch (e) {
+        $('#modal [role=alert]').textContent = e.message;
+      }
+    };
+}
+$('#save').onclick = saveDialog;
+$('#projects').onclick = library;
+$('#phone').onchange = () => {
+  device.dataset.phone = $('#phone').value;
+  persist();
+};
+$('#theme').onchange = () => {
+  persist();
+  render();
+};
+
 function download() {
   try {
     const url = URL.createObjectURL(new Blob([encode(layout)], { type: 'application/json' }));
@@ -204,15 +316,23 @@ function download() {
 $('#export').onclick = download;
 $('#share').onclick = () => {
   show(
-    '<h2 id="modalHeading">Share your layout</h2><p>Export your design, then attach the JSON file to the GitHub form. Check custom text for personal information. Submissions are public and reviewed before publication.</p><div class="actions"><button class="primary" id="saveFile">Export JSON</button><a href="https://github.com/phillip9933/OtoHari-Community/issues/new?template=design.yml" target="_blank" rel="noopener">Open GitHub form ↗</a></div><p>Updating a published design? Use the edit link on its gallery page with the same GitHub account.</p>',
+    '<h2 id="modalHeading">Share your layout</h2><p>Copy your layout and paste it into Files on the GitHub form, or attach the exported JSON. Check custom text for personal information. Submissions are public and reviewed before publication.</p><div class="actions"><button class="primary" id="copyLayout">Copy layout</button><button class="button" id="saveFile">Export JSON</button><a href="https://github.com/phillip9933/OtoHari-Community/issues/new?template=design.yml" target="_blank" rel="noopener">Open GitHub form ↗</a></div><p>Updating a published design? Use the edit link on its gallery page with the same GitHub account.</p>',
   );
   $('#saveFile').onclick = download;
+  $('#copyLayout').onclick = async (e) => {
+    try {
+      await navigator.clipboard.writeText(encode(layout));
+      e.target.textContent = 'Copied · paste in Files';
+    } catch {
+      e.target.textContent = 'Copy unavailable · use Export JSON';
+    }
+  };
 };
 function paintTile(el, s) {
   const key = part(s.id);
   el.dataset.id = s.id;
   el.title = preview ? '' : label(s.id);
-  el.style.padding = (s.padding || 0) / 3.6 + 'cqw';
+  if (s.padding !== undefined) el.style.padding = s.padding / 3.6 + 'cqw';
   el.style.justifyContent = s.align || (textParts.includes(key) ? 'start' : 'center');
   el.style.alignItems = s.vAlign || 'center';
   const [title, artist] = tracks[cover];
@@ -270,7 +390,7 @@ function paintTile(el, s) {
       el.style.flexDirection = s.labelPosition === 'above' ? 'column-reverse' : 'column';
       el.insertAdjacentHTML(
         'beforeend',
-        '<small style="font-size:3cqw">' + escape(s.labelName || label(s.id)) + '</small>',
+        '<small>' + escape(s.labelName || label(s.id)) + '</small>',
       );
     }
   }
@@ -298,7 +418,7 @@ function choose(id) {
 function render() {
   const sections = layout.sections;
   $('#count').textContent = sections.length;
-  $('#export').disabled = $('#share').disabled = !sections.length;
+  $('#save').disabled = $('#export').disabled = $('#share').disabled = !sections.length;
   $('#undo').disabled = !history.length;
   $('#redo').disabled = !future.length;
   if (!sections.length && preview) {
@@ -329,7 +449,9 @@ function render() {
         '"></button>',
     )
     .join('');
-  device.className = 'device ' + cover;
+  device.className = 'device';
+  device.style.cssText = themeStyle(themes.get($('#theme').value));
+  device.dataset.phone = $('#phone').value;
   canvas.innerHTML = sections.map((s) => cell(s, cover)).join('');
   sections.forEach((s, i) => paintTile(canvas.children[i], s));
   if (!sections.length)
@@ -434,9 +556,44 @@ function properties() {
         string('template', 'Text template', s.template ?? '{title} · {artist}', 512),
         '<p class="hint full">Use {title}, {artist}, {album}, {position} or {count}.</p>',
       );
+  } else if (key === 'artwork') {
+    fields.push(
+      select('artworkStyle', 'Artwork', ['cover', 'cassette', 'turntable', 'cd|CD'], 'cover'),
+      check('artworkBehind', 'Behind controls'),
+    );
+    if (s.artworkStyle && s.artworkStyle !== 'cover') {
+      fields.push(
+        select(
+          'artworkFinish',
+          'Finish',
+          ['theme', 'graphite', 'silver', 'walnut', 'ivory', 'cobalt', 'berry'],
+          'theme',
+          'full',
+        ),
+      );
+      if (s.artworkStyle === 'cassette')
+        fields.push(
+          select('mediaOrientation', 'Orientation', ['horizontal', 'vertical'], 'horizontal'),
+          select('cassetteDesign', 'Cassette', ['original', 'portable', 'deck'], 'original'),
+        );
+      if (s.artworkStyle === 'cd')
+        fields.push(select('cdDesign', 'CD player', ['clear', 'portable'], 'clear'));
+      if (s.artworkStyle === 'turntable')
+        fields.push(
+          select('deckDesign', 'Turntable', ['classic', 'listening-room', 'halo'], 'classic'),
+        );
+      else fields.push(select('mediaLabel', 'Label', ['artwork', 'track'], 'artwork'));
+    }
+  } else if (key === 'volume') {
+    fields.push(check('rotary', 'Rotary knob'));
   } else if (bars.includes(key)) {
     fields.push(
-      select('seekStyle', 'Seek bar', ['standard', 'waveform', 'animated'], 'standard'),
+      select(
+        'seekStyle',
+        'Seek bar',
+        ['standard', 'waveform', 'animated', 'meter', 'fader', 'glow', 'lcd|LCD'],
+        'standard',
+      ),
       check('showElapsed', 'Elapsed time', true),
       check('showDuration', 'Duration', true),
       check('showRemaining', 'Remaining time'),
@@ -456,6 +613,29 @@ function properties() {
         select('lyricsMode', 'Lyrics', ['artwork|On artwork', 'sheet|Sheet'], 'artwork', 'full'),
       );
     if (key !== 'rating') {
+      fields.push(
+        select(
+          'buttonStyle',
+          'Button style',
+          [
+            'outline',
+            'deck',
+            'round',
+            'rocker',
+            'square',
+            'bar',
+            'piano',
+            'lit',
+            'keycap',
+            'glass',
+            'glass-round',
+            'recessed',
+            'push',
+          ],
+          'outline',
+          'full',
+        ),
+      );
       fields.push(check('showLabel', 'Show label'));
       if (s.showLabel)
         fields.push(
@@ -548,6 +728,11 @@ canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
   if (e.pointerId === drag?.pointer) endDrag(true);
 };
 window.onkeydown = (e) => {
+  if (!modal.open && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if (!drag) saveDialog();
+    return;
+  }
   if (modal.open || e.target.matches('select,input,textarea')) return;
   if (e.key === 'Escape') {
     if (drag) endDrag(true);
@@ -581,6 +766,7 @@ window.onkeydown = (e) => {
   }
 };
 async function start() {
+  const query = new URLSearchParams(location.search);
   let draft;
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey));
@@ -588,6 +774,15 @@ async function start() {
       if (stored.layout.sections.length) encode(stored.layout);
       else stored.layout = blank();
       draft = stored;
+      if (stored.phone === 'iphone') $('#phone').value = 'iphone';
+      if (stored.project) {
+        try {
+          const item = projects(localStorage).get(stored.project.id);
+          draft.project = item.revision === stored.project.revision ? reference(item) : null;
+        } catch {
+          draft.project = null;
+        }
+      }
     }
   } catch {}
   let error = '';
@@ -598,7 +793,32 @@ async function start() {
       read('catalog.json'),
       read('previews.json'),
     ]);
+    // Retire only untouched first-beta samples. Never discard a customized draft.
+    if ((draft && !draft.revision) || (query.has('design') && !previews[query.get('design')])) {
+      try {
+        const old = await read('archive.json');
+        if (
+          draft &&
+          !draft.revision &&
+          Object.values(old.previews).some(
+            (v) => JSON.stringify(v[1].layout) === JSON.stringify(draft.layout),
+          )
+        )
+          draft = null;
+        const linked = old.designs.find((d) => d.id === query.get('design'));
+        if (linked) {
+          designs.push({ ...linked, archived: true });
+          previews[linked.id] = old.previews[linked.id];
+        }
+      } catch {}
+    }
     for (const d of designs) {
+      if (d.kind === 'theme' && !d.archived) {
+        const theme = previews[d.id][d.versions.at(-1).version].theme;
+        validateTheme(theme);
+        themes.set(d.id, theme);
+        $('#theme').add(new Option(d.name, d.id));
+      }
       if (d.kind === 'theme') continue;
       for (const version of d.versions) {
         const data = previews[d.id][version.version].layout;
@@ -606,19 +826,21 @@ async function start() {
         if (!covers.includes(d.cover)) continue;
         const key = d.id + '@' + version.version;
         templates.set(key, { layout: data, cover: d.cover, name: d.name });
-        if (version === d.versions.at(-1)) $('#preset').add(new Option(d.name, key));
+        if (!d.archived && version === d.versions.at(-1)) $('#preset').add(new Option(d.name, key));
       }
     }
   } catch {
     error = 'Gallery layouts could not be loaded. You can still import or build from scratch.';
   }
-  const query = new URLSearchParams(location.search);
+
   const fromGallery = templates.get(query.get('design') + '@' + query.get('v'));
   if (query.has('design') && !fromGallery) error = 'That gallery version is unavailable.';
   const starter = templates.values().next().value;
   const initial = draft || starter || { layout: blank(), cover: 'ember' };
   const init = (data) => ({
     layout: data.layout,
+    theme: data.theme,
+    project: data.project,
     cover: data.cover,
     selected:
       data.layout.sections.find((s) => s.id === 'player-title')?.id ||
@@ -644,7 +866,7 @@ async function start() {
     };
   } else restore(init(fromGallery || initial));
   $('main').inert = false;
-  $('#import').disabled = false;
+  $('#projects').disabled = $('#import').disabled = false;
   if (query.has('design')) window.history.replaceState(null, '', location.pathname);
   message(error);
 }

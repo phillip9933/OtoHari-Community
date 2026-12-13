@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Ocean",
+  "base": "midnight",
+  "corners": 12,
+  "spacing": 16,
+  "typeface": "sans",
+  "colors": {
+    "bg": "#0c1522",
+    "surface": "#142437",
+    "raised": "#1e344b",
+    "text": "#ecf7ff",
+    "muted": "#aabbcf",
+    "accent": "#8bdaf9",
+    "on-accent": "#092333",
+    "line": "#657f95"
+  }
+}

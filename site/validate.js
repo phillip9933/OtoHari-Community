@@ -6,7 +6,26 @@ const fields = (s) => s.split(' ');
 const options = {
   iconMode: 'fixed fill',
   labelPosition: 'above below',
-  seekStyle: 'standard animated waveform',
+  seekStyle: 'standard animated waveform fader meter glow lcd',
+  artworkStyle: 'cover cassette turntable record cd',
+  artworkFinish: 'theme graphite silver walnut ivory cobalt berry',
+  playerFinish: 'theme frosted graphite silver walnut',
+  mediaLabel: 'artwork track',
+  mediaOrientation: 'horizontal vertical',
+  textOrientation: 'horizontal vertical',
+  buttonOrientation: 'horizontal vertical',
+  cassetteDesign: 'original portable deck',
+  cdDesign: 'clear portable',
+  deckDesign: 'classic listening-room halo',
+  armDesign: 'classic listening-room',
+  recordCoverage: 'label full',
+  knobStyle: 'listening-room',
+  controlColorMode: 'theme custom',
+  buttonStyle:
+    'outline deck round rocker square bar piano lit keycap glass glass-round recessed push',
+  buttonFinish: 'silver graphite bronze gold black piano-black',
+  buttonHaptics: 'soft firm off',
+  infoStyle: 'plain display engraved label sleeve',
   lyricsMode: 'artwork sheet',
   align: 'start center end',
   vAlign: 'start center end',
@@ -21,19 +40,26 @@ const ranges = {
   gap: [0, 32],
   padding: [0, 32],
   iconSize: [12, 64],
+  knobSize: [12, 512],
+  faderOpacity: [0, 100],
   maxLines: [0, 8],
 };
 const booleans = fields(
-  'stack showElapsed showDuration showRemaining sameRow showLabel reserveLines preview',
+  'spinArtwork artworkBehind rotary stack showElapsed showDuration showRemaining sameRow showLabel reserveLines preview',
 );
 const navigation = fields('menu close settings queue output');
 const ids = [
   ...navigation,
   ...fields(
-    'artwork track timeline transport modes lyrics more up-next heading sleep favorite playlist download rating quality seek levels title artist album elapsed duration remaining previous toggle next repeat shuffle tools',
+    'volume queue-panel track-radio play pause artwork track timeline transport modes lyrics more up-next heading sleep favorite playlist download rating quality seek levels title artist album elapsed duration remaining previous toggle next repeat shuffle tools',
   ),
 ];
+const hex = (c) => typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c);
+const colorKeys = fields('buttonColor buttonIconColor controlFaceColor controlIndicatorColor');
+export const backdrop = (s) => s.id === 'player-artwork' && s.artworkBehind === true;
 const allowed = [
+  ...colorKeys,
+  'recordSpeed',
   ...Object.keys(options),
   ...Object.keys(ranges),
   ...booleans,
@@ -71,6 +97,13 @@ export function validateLayout(data) {
     if ('template' in s) assert(custom && string(s.template, 512));
     if ('labelName' in s) assert(string(s.labelName, 64));
     if ('placement' in s && s.placement !== 'header') assert(navigation.includes(id));
+    for (const k of colorKeys) if (k in s) assert(hex(s[k]), k);
+    if ('recordSpeed' in s)
+      assert(
+        ['lp', 'single', 'ludicrous'].includes(s.recordSpeed) ||
+          (Number.isFinite(s.recordSpeed) && s.recordSpeed >= 5 && s.recordSpeed <= 45),
+        'recordSpeed',
+      );
     for (const k of booleans) if (k in s) assert(typeof s[k] === 'boolean', k);
     for (const [k, v] of Object.entries(options)) if (k in s) assert(fields(v).includes(s[k]), k);
     for (const [k, [min, max]] of Object.entries(ranges))
@@ -86,6 +119,7 @@ export function validateLayout(data) {
       integer(w, 1, 30) && integer(h, 1, 40) && integer(x, 0, 30 - w) && integer(y, 0, 40 - h),
       'Outside grid',
     );
+    if (backdrop(s)) continue;
     for (let col = x; col < x + w; col++)
       for (let row = y; row < y + h; row++) {
         const index = row * 30 + col;
@@ -104,7 +138,6 @@ export function validateTheme(t) {
   );
   if ('base' in t) assert(fields('light dark midnight').includes(t.base));
   const colors = fields('bg surface raised text muted accent on-accent line');
-  const hex = (c) => typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c);
   only(t.colors, colors);
   assert(
     colors.every((k) => hex(t.colors[k])),

@@ -1,0 +1,17 @@
+{
+  "name": "Light",
+  "author": "OtoHari",
+  "description": "Warm white surfaces, deep green text and forest green actions.",
+  "tags": [
+    "Light",
+    "Built-in"
+  ],
+  "cover": "green",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "Built into OtoHari 1.8.0."
+    }
+  ]
+}

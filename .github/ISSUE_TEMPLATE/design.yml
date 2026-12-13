@@ -28,7 +28,7 @@ body:
     id: files
     attributes:
       label: Files
-      description: Attach the exported layout JSON, theme JSON or both. For a text-only edit, write "unchanged". Do not attach screenshots of personal data.
+      description: Paste the copied layout JSON or attach the exported files for a layout, theme or pack. For a text-only edit, write "unchanged". Do not attach screenshots of personal data.
     validations:
       required: true
   - type: textarea

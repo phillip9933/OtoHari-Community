@@ -42,6 +42,7 @@ export function prepare(values, getIssue = fetchIssue) {
       issue.user.login,
     'Use a submission issue from a GitHub account',
   );
+  assert(!existsSync('archive/' + id), 'Choose a new ID. This one is archived.');
   const current = readCatalog().find((d) => d.id === id);
   checkOwner(current, issue);
   const body = (issue.body ?? '').replaceAll('\r', '');

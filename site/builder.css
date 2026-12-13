@@ -191,8 +191,8 @@ button:disabled {
 }
 .device {
   position: relative;
-  width: min(86cqw, 50cqh, 470px);
-  aspect-ratio: 0.54;
+  width: min(86cqw, calc(92cqh * var(--phone-ratio)), 425px);
+  aspect-ratio: var(--phone-ratio);
   container-type: inline-size;
   display: flex;
   flex-direction: column;
@@ -204,14 +204,102 @@ button:disabled {
     0 0 0 5px #55565c,
     0 20px 44px #0009;
 }
-.device .minihead {
-  margin: 6% 7% 4%;
-  font-size: 3cqw;
-  letter-spacing: 0.16em;
+
+.device[data-phone='iphone'] {
+  --phone-ratio: calc(1206 / 2622);
+  border-radius: 14% / 6.5%;
 }
-.minihead svg {
-  height: 6cqw;
-  width: 6cqw;
+.camera {
+  width: 4%;
+  aspect-ratio: 1;
+  margin: 4% auto;
+  background: #050506;
+  box-shadow: 0 0 0 1px #8884;
+  border-radius: 999px;
+}
+.device[data-phone='iphone'] .camera {
+  width: 29%;
+  aspect-ratio: 3.5;
+  margin: 3% auto;
+}
+#phone {
+  width: 115px;
+  font-size: 13px;
+  padding: 6px 2px;
+  background: #18191b;
+}
+#theme {
+  margin: 10px 0 20px;
+}
+#projects,
+.manage {
+  font-size: 14px;
+  color: var(--lime);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.manage {
+  color: var(--mute);
+  justify-content: center;
+}
+#export {
+  gap: 4px;
+}
+#save {
+  padding: 9px 14px;
+}
+#modal .project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+}
+.project button:first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  display: block;
+}
+.project small {
+  display: block;
+  color: var(--mute);
+  margin-top: 5px;
+}
+#projectName {
+  margin: 8px 0 14px;
+}
+@media (max-width: 1150px) {
+  .tools button {
+    padding: 0 6px;
+    gap: 3px;
+  }
+  .tools {
+    gap: 1px;
+  }
+}
+@media (max-width: 700px) {
+  nav button svg,
+  #export span {
+    display: none;
+  }
+  .tools button {
+    padding: 0 5px;
+  }
+  #preview svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  #phone {
+    width: 100px;
+  }
+  .tools button {
+    padding: 0 4px;
+  }
 }
 .homebar {
   width: 30%;
@@ -235,7 +323,6 @@ button:disabled {
   position: relative;
   cursor: grab;
   border-radius: 3px;
-  color: inherit;
 }
 .canvas > div:not(.selected):hover {
   outline: 1px dashed #fff9;
@@ -262,14 +349,14 @@ button:disabled {
   max-height: 94%;
   max-width: 95%;
 }
-.canvas .play svg {
+.canvas .play:not(.physical) svg {
   width: var(--iconSize, 15cqw);
   height: var(--iconSize, 15cqw);
   padding: 0;
   background: none;
   color: var(--accent);
 }
-.canvas .queue {
+.canvas .up-next {
   font-size: 4cqw;
   line-height: 1.7;
 }
@@ -630,4 +717,21 @@ dialog {
     font-size: 12px;
     gap: 5px;
   }
+}
+#saveStatus {
+  max-width: min(42vw, 210px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.canvas .physical svg {
+  max-width: 90%;
+  max-height: 80%;
+}
+.canvas .physical:has(small) svg {
+  max-height: 66%;
+}
+
+.canvas > div:not(.physical) svg + small {
+  font-size: 3cqw;
 }

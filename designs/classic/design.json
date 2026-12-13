@@ -1,0 +1,17 @@
+{
+  "name": "Classic (default)",
+  "author": "OtoHari",
+  "description": "Full-width album art above track details, a five-star rating and transport controls.",
+  "tags": [
+    "Artwork",
+    "Built-in"
+  ],
+  "cover": "ember",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "Built into OtoHari 1.8.0."
+    }
+  ]
+}

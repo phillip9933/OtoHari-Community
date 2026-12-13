@@ -1,0 +1,17 @@
+{
+  "name": "Clear lid CD deck",
+  "author": "OtoHari",
+  "description": "A clear lid over an ivory deck, with album art on the disc.",
+  "tags": [
+    "CD",
+    "Built-in"
+  ],
+  "cover": "bloom",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "Built into OtoHari 1.8.0."
+    }
+  ]
+}
