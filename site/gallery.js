@@ -1,6 +1,7 @@
 import { preview, icon, escape } from './preview.js';
 const $ = (s) => document.querySelector(s);
 const repo = 'https://github.com/phillip9933/OtoHari-Community';
+const mySubmissions = repo + '/issues?q=is%3Aissue%20author%3A%40me';
 const dialog = $('dialog'),
   content = $('#content'),
   gallery = $('#gallery');
@@ -8,7 +9,6 @@ const labels = { layout: 'Player layout', theme: 'App theme', pack: 'Design pack
 const latest = (d) => d.versions.at(-1);
 let catalog,
   previews,
-  tallyFormId,
   kind = 'layout',
   savedOnly = false,
   saved = new Set();
@@ -138,25 +138,26 @@ function detail(d, v = latest(d)) {
 }
 function help(d) {
   show(`<div class="info"><h2 id="heading">How it works</h2>
+  <p>Anyone can browse, bookmark and download designs without signing in.</p>
   <h3>Player layouts</h3><p>Download the layout JSON. In Now Playing, open More actions → Edit player layout → Share player layout. Import the file, preview it, then save your layout.</p>
   <h3>App themes</h3><p>Open the theme JSON as text and copy it. In Settings → Appearance &amp; layout → Themes → Edit or share theme, paste it and choose Apply theme.</p>
   <p>Design packs include both files. You can use either one on its own. Save a copy of your current setup before replacing it.</p>
   <h3>Likes and bookmarks</h3><p>Bookmarks stay in this browser. Heart reactions on the linked GitHub post count as public likes. Downloads count individual files across all versions, including repeat downloads.</p>
-  <h3>Creator updates</h3><p>Choose GitHub when you first submit to link your account. On your design page, choose Submit an edit or new version and use that same account. Each update is reviewed before publication.</p>
+  <h3>Creator updates</h3><p>Use your GitHub account to submit designs. While a submission is under review, edit it in <a href="${mySubmissions}" target="_blank" rel="noopener">My submissions ↗</a>. Once published, choose <strong>Submit an edit or new version</strong> on the design page using the same account. We review every update.</p>
   ${d ? '<button class="primary" id="back">Back to design</button>' : ''}</div>`);
   if (d) $('#back').onclick = () => detail(d);
 }
 function submit() {
   show(`<div class="info"><h2 id="heading">Submit a design</h2>
-    <p>Share a player layout, an app theme or both. We review every design before publishing it.</p>
-    ${
-      tallyFormId
-        ? `<h3>Submit without an account</h3><iframe src="https://tally.so/embed/${tallyFormId}?hideTitle=1" title="Submit a design with Tally" referrerpolicy="no-referrer"></iframe>
-    <a href="https://tally.so/r/${tallyFormId}" target="_blank" rel="noopener">Open form separately ↗</a>`
-        : '<p>Account-free submissions are coming soon.</p>'
-    }
-    <h3>Submit with GitHub</h3><p>Link your GitHub account to send edits and new versions later. GitHub submissions are public. Remove personal information from files and screenshots first.</p>
-    ${link(submission(), 'Continue with GitHub ↗', true)}</div>`);
+    <p>Use your GitHub account to share a player layout, an app theme or both. Anyone can browse and download without signing in.</p>
+    <p>Attach your exported JSON files to the GitHub form. Your submission is public, so remove personal information first.</p>
+    <div class="actions">
+      ${link(submission(), 'Submit on GitHub ↗', true)}
+      ${link(mySubmissions, 'My submissions ↗')}
+    </div>
+    <h3>Updating a design</h3>
+    <p>Edit pending requests in <strong>My submissions</strong>. For a published design, open its gallery page and choose <strong>Submit an edit or new version</strong> with the same GitHub account. We review changes before publishing them.</p>
+    </div>`);
 }
 function route() {
   const design = catalog.designs.find((d) => d.id === location.hash.slice(1));
@@ -179,10 +180,7 @@ async function load() {
     if (!r.ok) throw Error();
     return r.json();
   };
-  [catalog, { previews, tallyFormId }] = await Promise.all([
-    get('catalog.json'),
-    get('previews.json'),
-  ]);
+  [catalog, { previews }] = await Promise.all([get('catalog.json'), get('previews.json')]);
   $('#timestamp').textContent =
     'Counts updated ' +
     new Date(catalog.updatedAt).toLocaleString(undefined, {

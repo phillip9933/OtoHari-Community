@@ -3,11 +3,6 @@ import assert from 'node:assert/strict';
 import { readCatalog } from './catalog.mjs';
 import { sync } from './github.mjs';
 
-const { tallyFormId } = JSON.parse(readFileSync('settings.json'));
-assert(
-  tallyFormId === null ||
-    (typeof tallyFormId === 'string' && /^[a-zA-Z0-9]{3,32}$/.test(tallyFormId)),
-);
 const designs = readCatalog();
 const mode = process.argv[2] ?? 'local';
 assert(['publish', 'refresh', 'local'].includes(mode));
@@ -33,5 +28,5 @@ for (const d of designs) {
 }
 const catalog = { schemaVersion: 1, updatedAt: new Date().toISOString(), designs };
 writeFileSync('dist/catalog.json', JSON.stringify(catalog, null, 2) + '\n');
-writeFileSync('dist/previews.json', JSON.stringify({ tallyFormId, previews }));
+writeFileSync('dist/previews.json', JSON.stringify({ previews }));
 console.log('Built ' + designs.length + ' designs in dist/');

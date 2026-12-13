@@ -2,21 +2,14 @@
 
 ## Intake and approval
 
-Use the public GitHub issue form for creators who want linked revisions. For guest submissions, set the public Tally form ID in `settings.json` after publishing the form. A null ID keeps the embed off. Never commit credentials, private form responses or upload URLs. Load Tally only when a visitor opens Submit a design.
-
-The guest form needs a design name, public creator alias, short description, layout or theme JSON files (one of each for packs), and explicit permission to publish the design for others to download and use. Remind creators to remove personal data and to use GitHub instead if they want to submit revisions. Keep the response list private. No sign-in, email or screenshot is needed.
-
-Review the JSON as text, check permission and credit, and try the import before publishing. Verify the attached files match the submission. Do not put raw uploads in the project. Save only the reviewed files outside the checkout, then run one of these commands at the repository root.
+All community submissions use the public GitHub issue form. Review the issue, check permission and credit, and try the import before publishing. Save the reviewed attachments outside the checkout. Use the issue number and a permanent gallery ID with the authenticated GitHub CLI.
 
 ```sh
-# Linked submission or revision. Use an authenticated GitHub CLI.
 node scripts/review.mjs --issue 42 --id sea-glass --layout /tmp/player.json --cover green --tags Artwork,Minimal
-
-# Guest submission after checking consent in Tally
-node scripts/review.mjs --id plum --author Aki --name Plum --description 'A plum and cream palette.' --theme /tmp/plum.json --cover bloom --consent
+node scripts/review.mjs --issue 43 --id plum --theme /tmp/plum.json --cover bloom
 ```
 
-Use both file flags for a pack. For revisions, omit files that have not changed. The tool checks the original numeric GitHub user ID, reads the issue form and adds the next numbered folder. It does not commit, upload or close issues. A guest alias alone never establishes ownership. The supported sample covers are ember, blue, bloom, green, amber and night.
+Use both file flags for a pack. For revisions, omit files that have not changed. The tool checks the original numeric GitHub user ID, reads the issue form and adds the next numbered folder. It does not commit, upload or close issues. Close each submission issue once you have confirmed the design is live so creators can distinguish it from pending work. The supported sample covers are ember, blue, bloom, green, amber and night.
 
 Inspect the changes, run the tests and local build, preview the design, then commit only that design directory. Review the diff before merging to main. Only trusted maintainers should change published records or workflows. Changes to existing download bytes will fail the publication check. Keep the original ID and add a version. To remove a design from the gallery, remove its directory after review. Previously published release files, reactions and Git history require separate handling.
 

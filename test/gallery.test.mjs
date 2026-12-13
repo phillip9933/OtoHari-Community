@@ -106,3 +106,16 @@ test('a creator can rename a pack and replace only its theme in v2', () => {
     rmSync(temp, { force: true, recursive: true });
   }
 });
+test('new submissions require a GitHub issue from a user with a numeric account ID', () => {
+  const submission = { id: 'new-layout', author: 'unverified', consent: true };
+  assert.throws(() => prepare(submission), /GitHub issue number/);
+  for (const user of [
+    { type: 'Bot', id: 11, login: 'bot' },
+    { type: 'User', login: 'unknown' },
+  ]) {
+    assert.throws(
+      () => prepare({ id: 'new-layout', issue: '44' }, () => ({ user })),
+      /GitHub account/,
+    );
+  }
+});

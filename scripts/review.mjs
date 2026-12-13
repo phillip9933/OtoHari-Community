@@ -32,25 +32,29 @@ function fetchIssue(number) {
 export function prepare(values, getIssue = fetchIssue) {
   const { id, issue: number } = values;
   assert(/^[a-z0-9][a-z0-9-]{0,48}$/.test(id), 'Supply --id with a short lowercase slug');
+  assert(/^[1-9]\d*$/.test(number), 'Supply --issue with the GitHub issue number');
+  const issue = getIssue(number);
+  assert(
+    !issue.pull_request &&
+      issue.user?.type === 'User' &&
+      Number.isSafeInteger(issue.user.id) &&
+      issue.user.id > 0 &&
+      issue.user.login,
+    'Use a submission issue from a GitHub account',
+  );
   const current = readCatalog().find((d) => d.id === id);
-  let issue,
-    body = '';
-  if (number) {
-    assert(/^[1-9]\d*$/.test(number));
-    issue = getIssue(number);
-    assert(!issue.pull_request && issue.user.type === 'User');
-    body = issue.body.replaceAll('\r', '');
-    assert(answer(body, 'Existing design ID') === (current ? id : ''), 'Design ID mismatch');
-    assert(
-      answer(body, 'Permission').startsWith('- [x] I have permission'),
-      'Missing publication consent',
-    );
-  } else assert(values.consent, 'Review Tally consent and use --consent');
   checkOwner(current, issue);
+  const body = (issue.body ?? '').replaceAll('\r', '');
+  assert(answer(body, 'Existing design ID') === (current ? id : ''), 'Design ID mismatch');
+  assert(
+    answer(body, 'Permission').startsWith('- [x] I have permission'),
+    'Missing publication consent',
+  );
   const version = (current?.versions.length ?? 0) + 1;
   const meta = {
     name: values.name || answer(body, 'Design name'),
-    author: issue?.user.login || values.author,
+    author: issue.user.login,
+    ownerId: issue.user.id,
     description: values.description || answer(body, 'Description'),
     cover: values.cover || current?.cover || 'blue',
     tags: values.tags ? values.tags.split(',') : current?.tags || [],
@@ -62,7 +66,6 @@ export function prepare(values, getIssue = fetchIssue) {
         notes: values.notes || answer(body, 'Changes') || (current ? '' : 'First release.'),
       },
     ],
-    ...(issue ? { ownerId: issue.user.id } : {}),
   };
   validateMetadata(meta);
   const dir = 'designs/' + id;
@@ -87,10 +90,9 @@ export function prepare(values, getIssue = fetchIssue) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const options = Object.fromEntries(
-    'id issue name author description tags cover notes layout theme'
+    'id issue name description tags cover notes layout theme'
       .split(' ')
       .map((k) => [k, { type: 'string' }]),
   );
-  options.consent = { type: 'boolean' };
   prepare(parseArgs({ options }).values);
 }
