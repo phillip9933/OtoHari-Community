@@ -162,13 +162,15 @@ export function parseFile(type, bytes) {
 }
 export const covers = fields('ember blue bloom green amber night');
 export function validateMetadata(d) {
-  only(d, fields('name author description cover tags versions ownerId'));
+  only(d, fields('name author description cover tags versions ownerId orientation'));
   for (const [k, n] of Object.entries({ name: 60, author: 40, description: 320 }))
     assert(string(d[k], n) && d[k].trim(), k);
   assert(covers.includes(d.cover));
   assert(
     Array.isArray(d.tags) && d.tags.length <= 6 && d.tags.every((t) => string(t, 25) && t.trim()),
   );
+  if ('orientation' in d)
+    assert(['portrait', 'landscape'].includes(d.orientation), 'Invalid layout orientation');
   if ('ownerId' in d) assert(Number.isSafeInteger(d.ownerId) && d.ownerId > 0);
   assert(Array.isArray(d.versions) && d.versions.length);
   d.versions.forEach((v, i) => {

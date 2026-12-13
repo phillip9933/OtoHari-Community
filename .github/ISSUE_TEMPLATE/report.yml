@@ -1,0 +1,34 @@
+name: Report a design
+description: Flag a published theme, player layout or pack for maintainer review.
+title: "Report design"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue and your username are public. Leave out personal information and private files. Reports go to maintainers for manual review.
+  - type: input
+    id: listing
+    attributes:
+      label: Gallery link
+      description: Include the version you reviewed.
+    validations:
+      required: true
+  - type: dropdown
+    id: reason
+    attributes:
+      label: Reason
+      options:
+        - Broken download or import
+        - Misleading preview or description
+        - Attribution or permission concern
+        - Spam or inappropriate content
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What should maintainers check?
+      description: For import problems, include your OtoHari version and device type.
+    validations:
+      required: true

@@ -1,12 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readCatalog } from '../scripts/catalog.mjs';
-import {
-  validateLayout,
-  validateTheme,
-  parseFile,
-  validateMetadata,
-} from '../site/validate.js';
+import { validateLayout, validateTheme, parseFile, validateMetadata } from '../site/validate.js';
 import { verifyAsset } from '../scripts/github.mjs';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -75,6 +70,8 @@ test('a creator can rename a pack and replace only its theme in v2', () => {
       number === '1' ? 'Glass' : 'Sea glass',
       '### Description',
       'My pack',
+      '### Layout orientation',
+      number === '1' ? 'Landscape' : 'Portrait',
       '### Changes',
       'New palette',
       '### Permission',
@@ -89,7 +86,7 @@ test('a creator can rename a pack and replace only its theme in v2', () => {
       {
         issue: '1',
         id: 'glass',
-        layout: path('classic', 'layout'),
+        layout: path('classic-wide', 'layout'),
         theme: path('paper', 'theme'),
       },
       fixture,
@@ -98,9 +95,29 @@ test('a creator can rename a pack and replace only its theme in v2', () => {
     const [current] = readCatalog();
     assert.equal(current.name, 'Sea glass');
     assert.equal(current.ownerId, 42);
+    assert.equal(current.orientation, 'landscape');
     const [v1, v2] = current.versions;
     assert.equal(v1.assets[0].sha256, v2.assets[0].sha256);
     assert.notEqual(v1.assets[1].sha256, v2.assets[1].sha256);
+    const update = (files) => () => {
+      const issue = fixture('3');
+      issue.body = issue.body.replace('### Changes\n\nNew palette', '### Files\n\n' + files);
+      return issue;
+    };
+    const edit = { issue: '3', id: 'glass' };
+    assert.throws(() => prepare(edit, update('[file](attachment)')), /reviewed file/);
+    assert.throws(() => prepare(edit, update('{"format":"droppedneedle-player-layout"}')));
+    const replacement = designs.find((d) => d.id === 'cassette-wide').versions[0].assets[0].data;
+    prepare(edit, update(JSON.stringify(replacement)));
+    prepare({ ...edit, issue: '4' }, update('unchanged'));
+    const [, , v3, v4] = readCatalog()[0].versions;
+    assert.deepEqual(v3.assets[0].data, replacement);
+    assert.equal(v3.assets[1].sha256, v2.assets[1].sha256);
+    assert.deepEqual(
+      v3.assets.map((a) => a.sha256),
+      v4.assets.map((a) => a.sha256),
+    );
+    assert.equal(v4.notes, 'Updated listing.');
   } finally {
     process.chdir(cwd);
     rmSync(temp, { force: true, recursive: true });

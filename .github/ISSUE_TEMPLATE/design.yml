@@ -10,20 +10,30 @@ body:
     id: design
     attributes:
       label: Existing design ID
-      description: "Leave blank for a new design. For updates, use the identifier after the # in the gallery link."
+      description: "Leave blank for a new design. For updates, use the identifier after the # and before any /v suffix in the gallery link."
   - type: input
     id: name
     attributes:
       label: Design name
+      description: Use up to 60 characters.
     validations:
       required: true
   - type: textarea
     id: description
     attributes:
       label: Description
-      description: What makes this design different?
+      description: What makes this design different? Use up to 320 characters.
     validations:
       required: true
+  - type: dropdown
+    id: orientation
+    attributes:
+      label: Layout orientation
+      description: For new layouts and packs. Leave Portrait selected for a theme. Updates keep the original orientation.
+      options:
+        - Portrait
+        - Landscape
+      default: 0
   - type: textarea
     id: files
     attributes:
@@ -35,7 +45,7 @@ body:
     id: notes
     attributes:
       label: Changes
-      description: For updates, describe what changed.
+      description: For updates, describe what changed in up to 300 characters.
   - type: checkboxes
     id: consent
     attributes:

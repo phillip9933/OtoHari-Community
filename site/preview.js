@@ -1,4 +1,10 @@
 const paths = {
+  qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7v.2M6.5 6.5h.1M17.5 6.5h.1M6.5 17.5h.1',
+  play: 'M6 3l15 9-15 9Z',
+  pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
+  'track-radio':
+    'M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 7q-5 5 0 10M16 7q5 5 0 10M5 4q-8 8 0 16M19 4q8 8 0 16',
+  settings: 'M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11M9 4v4h4V4zM14 10v4h4v-4zM6 16v4h4v-4z',
   volume: 'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14',
   undo: 'M3 11l6-6m-6 6 6 6M4 11h10q7 0 7 8',
   redo: 'M21 11l-6-6m6 6-6 6m5-6H10q-7 0-7 8',
@@ -40,7 +46,7 @@ const paths = {
 export function icon(id) {
   return (
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' +
-    (['previous', 'next', 'toggle'].includes(id) ? 'currentColor' : 'none') +
+    (['previous', 'next', 'toggle', 'play', 'pause'].includes(id) ? 'currentColor' : 'none') +
     '" stroke="currentColor" stroke-width="' +
     (id === 'more' ? 4 : 1.8) +
     '" stroke-linecap="round" stroke-linejoin="round"><path d="' +
@@ -75,6 +81,16 @@ function artwork(s, cover) {
     return `<div class="machine disc ${s.cdDesign || 'clear'}"><div class="platter">${img}${s.mediaLabel === 'track' ? label : ''}</div></div>`;
   return `<div class="machine record ${s.deckDesign || 'classic'}"><div class="platter">${img}</div><i class="arm"></i></div>`;
 }
+export const samples = {
+  album: 'Open Roads',
+  heading: 'Now Playing',
+  elapsed: '1:16',
+  duration: '3:31',
+  remaining: '−2:15',
+  position: '1',
+  count: '12',
+  quality: 'FLAC · 24-bit · 48 kHz',
+};
 export function cell(s, cover) {
   const { x, y, w, h } = s.grid;
   let id = s.id.slice(7),
@@ -90,12 +106,31 @@ export function cell(s, cover) {
         : '');
   } else if (id === 'volume')
     content = s.rotary ? '<span class="knob"></span>' : '<div class="volume-bar"></div>';
-  else if (['elapsed', 'duration', 'remaining'].includes(id))
+  else if (
+    id === 'title' ||
+    id === 'artist' ||
+    Object.hasOwn(samples, id) ||
+    id.startsWith('text')
+  ) {
+    const values = { ...samples, title: track, artist };
+    const value = id.startsWith('text')
+      ? (s.template ?? '{title} · {artist}').replace(/\{(\w+)\}/g, (token, key) =>
+          Object.hasOwn(values, key) && !['heading', 'quality'].includes(key) ? values[key] : token,
+        )
+      : values[id];
     content =
-      '<small>' + { elapsed: '1:16', duration: '3:31', remaining: '−2:15' }[id] + '</small>';
-  else if (id === 'title' || id === 'artist') {
-    content = id === 'title' ? '<b>' + track + '</b>' : '<small>' + artist + '</small>';
-    cls = s.align === 'end' ? 'right-text' : s.align === 'center' ? '' : 'left';
+      id === 'title' ? '<b>' + escape(value) + '</b>' : '<small>' + escape(value) + '</small>';
+    if (s.align === 'end') cls = 'right-text';
+    else if (
+      s.align === 'start' ||
+      (!s.align && (['title', 'artist', 'album', 'heading'].includes(id) || id.startsWith('text')))
+    )
+      cls = 'left';
+  } else if (id === 'transport' || id === 'modes') {
+    cls = 'group-actions';
+    content = (id === 'transport' ? ['previous', 'toggle', 'next'] : ['repeat', 'shuffle'])
+      .map(icon)
+      .join('');
   } else if (id === 'timeline' || id === 'seek') {
     cls = 'bar-' + (s.seekStyle || 'standard');
     content =
@@ -111,9 +146,11 @@ export function cell(s, cover) {
           '</div>'
         : '<div class="seek"></div>';
   } else if (id === 'rating') content = '★★★★☆';
-  else if (id === 'up-next') {
-    cls = 'up-next';
-    content = 'UP NEXT<br>02　 Breakwater<br>03　 Low Sun<br>04　 Pale Blue';
+  else if (id === 'up-next' || id === 'queue-panel') {
+    cls = id === 'queue-panel' ? 'up-next queue-list' : 'up-next';
+    content =
+      (id === 'queue-panel' ? '01　' + track + '<br>' : '') +
+      'UP NEXT<br>02　 Breakwater<br>03　 Low Sun<br>04　 Pale Blue';
   } else if (id.startsWith('slot-')) content = '';
   else {
     if (id === 'close') id = 'down';
@@ -160,7 +197,7 @@ export function themeStyle(theme) {
         (theme.typeface === 'serif' ? 'Georgia,serif' : 'system-ui')
     : '--bg:#090e0b;--fg:#f3f5ef;--accent:#b8ef64';
 }
-export function preview(cover, { theme, layout }) {
+export function preview(cover, { theme, layout, wide }) {
   const colors = theme?.colors;
   const style = themeStyle(theme);
   const inner = layout
@@ -183,6 +220,7 @@ export function preview(cover, { theme, layout }) {
   return (
     '<div aria-hidden="true" class="stage ' +
     cover +
+    (wide ? ' wide-stage' : '') +
     '" style="--image:url(art/' +
     cover +
     '.svg)"><div class="player" style="' +

@@ -1,0 +1,19 @@
+{
+  "name": "Portable CD player · Wide",
+  "author": "OtoHari",
+  "description": "Landscape portable cd player with playback controls on the left and the queue on the right.",
+  "tags": [
+    "CD",
+    "Built-in",
+    "Landscape"
+  ],
+  "cover": "ember",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "Built into OtoHari 1.8.0."
+    }
+  ],
+  "orientation": "landscape"
+}

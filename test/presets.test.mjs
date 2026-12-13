@@ -9,7 +9,8 @@ const layout = catalog.find((d) => d.id === 'halo').versions[0].assets[0].data;
 test('mobile presets are available and archived sample IDs stay separate', () => {
   const builtIns = catalog.filter((d) => d.author === 'OtoHari' && !d.ownerId);
   assert.equal(builtIns[0].id, 'classic');
-  assert.equal(builtIns.filter((d) => d.kind === 'layout').length, 10);
+  assert.equal(builtIns.filter((d) => d.kind === 'layout' && !d.orientation).length, 10);
+  assert.equal(builtIns.filter((d) => d.orientation === 'landscape').length, 10);
   assert.deepEqual(
     builtIns.filter((d) => d.kind === 'theme').map((d) => d.name),
     ['Dark', 'Light', 'Midnight', 'Studio', 'Paper', 'Ocean', 'Dusk'],
@@ -61,11 +62,13 @@ test('named saves persist independently of the working draft and detect stale ta
   };
   const library = projects(storage);
   const first = library.save({ name: 'One', layout, theme: 'paper', cover: 'blue' });
-  const second = library.save({ ...first, name: 'Two' });
+  const second = library.save({ ...first, name: 'Two', wide: true });
   const changed = library.save({ ...first, name: 'Edited' }, first);
   assert.equal(projects(storage).list().length, 2);
   assert.equal(library.get(first.id).name, 'Edited');
   assert.equal(library.get(second.id).name, 'Two');
+  assert.equal(library.get(second.id).wide, true);
+  assert.equal(library.get(first.id).wide, false);
   assert.throws(() => library.save(first, first), /changed/);
   assert.throws(() => library.remove(first), /changed/);
   library.remove(changed);

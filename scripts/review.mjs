@@ -51,8 +51,39 @@ export function prepare(values, getIssue = fetchIssue) {
     answer(body, 'Permission').startsWith('- [x] I have permission'),
     'Missing publication consent',
   );
+  const submitted = answer(body, 'Files');
+  const unchanged = /^unchanged[.]?$/i.test(submitted);
+  const pasted = {};
+  if (unchanged) {
+    assert(
+      current && !values.layout && !values.theme,
+      'Use unchanged only for a metadata-only revision',
+    );
+  } else {
+    // Only consume a complete JSON object. Attachments always need manual review.
+    const json = submitted.match(/^`{3}(?:json)?\s*\n([\s\S]+?)\n`{3}$/i)?.[1] ?? submitted;
+    if (json.startsWith('{')) {
+      const type = JSON.parse(json)?.format === 'droppedneedle-player-layout' ? 'layout' : 'theme';
+      assert(!values[type], 'Provide either pasted JSON or a reviewed file for ' + type);
+      pasted[type] = Buffer.from(json);
+      parseFile(type, pasted[type]);
+    } else
+      assert(
+        values.layout || values.theme,
+        'Supply the reviewed file(s), paste JSON in Files or specify unchanged for a text-only edit',
+      );
+  }
+  const orientation = (
+    values.orientation ||
+    answer(body, 'Layout orientation') ||
+    'portrait'
+  ).toLowerCase();
+  assert(['portrait', 'landscape'].includes(orientation), 'Use portrait or landscape');
   const version = (current?.versions.length ?? 0) + 1;
   const meta = {
+    ...(current?.orientation === 'landscape' || (!current && orientation === 'landscape')
+      ? { orientation: 'landscape' }
+      : {}),
     name: values.name || answer(body, 'Design name'),
     author: issue.user.login,
     ownerId: issue.user.id,
@@ -64,7 +95,10 @@ export function prepare(values, getIssue = fetchIssue) {
       {
         version,
         date: new Date().toISOString().slice(0, 10),
-        notes: values.notes || answer(body, 'Changes') || (current ? '' : 'First release.'),
+        notes:
+          values.notes ||
+          answer(body, 'Changes') ||
+          (current ? (unchanged ? 'Updated listing.' : 'Updated design.') : 'First release.'),
       },
     ],
   };
@@ -73,14 +107,15 @@ export function prepare(values, getIssue = fetchIssue) {
   const files = {};
   for (const type of ['layout', 'theme']) {
     const previous = dir + '/v' + (version - 1) + '/' + type + '.json';
-    if (current && values[type]) assert(existsSync(previous), 'Cannot change design type');
-    const path = values[type] || (existsSync(previous) && previous);
-    if (!path) continue;
-    const bytes = readFileSync(path);
+    const supplied = pasted[type] || (values[type] && readFileSync(values[type]));
+    if (current && supplied) assert(existsSync(previous), 'Cannot change design type');
+    const bytes = supplied || (existsSync(previous) && readFileSync(previous));
+    if (!bytes) continue;
     parseFile(type, bytes);
     files[type] = bytes;
   }
   assert(Object.keys(files).length, 'Provide --layout or --theme');
+  assert(!meta.orientation || files.layout, 'Landscape requires a layout');
   const versionDir = dir + '/v' + version;
   if (!current) mkdirSync(dir);
   mkdirSync(versionDir);
@@ -91,7 +126,7 @@ export function prepare(values, getIssue = fetchIssue) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const options = Object.fromEntries(
-    'id issue name description tags cover notes layout theme'
+    'id issue name description tags cover notes layout theme orientation'
       .split(' ')
       .map((k) => [k, { type: 'string' }]),
   );

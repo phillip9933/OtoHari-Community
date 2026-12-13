@@ -393,6 +393,20 @@ article {
   line-height: 1.9;
   opacity: 0.85;
 }
+.cardTitle,
+.info,
+.by > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.by,
+.by .numbers {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.by .numbers {
+  max-width: 100%;
+}
 .cardTitle {
   display: block;
   font-size: 18px;
@@ -1129,4 +1143,222 @@ h2 {
 .info-display,
 .info-label {
   font-family: monospace;
+}
+.canvas .group-actions {
+  gap: 8%;
+}
+.canvas .group-actions svg {
+  max-width: 25%;
+}
+[hidden] {
+  display: none !important;
+}
+.orientation-filter {
+  margin-left: auto;
+}
+#layoutFilter {
+  appearance: auto;
+  padding: 7px 4px;
+  background: var(--panel);
+  border-radius: 7px;
+}
+@media (max-width: 960px) {
+  .filters {
+    flex-wrap: wrap;
+  }
+  .orientation-filter {
+    margin-left: 0;
+  }
+}
+@media (max-width: 460px) {
+  .sort select,
+  #layoutFilter {
+    font-size: 12px;
+  }
+  .sort svg:first-child {
+    display: none;
+  }
+}
+.credit {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dotted #777;
+}
+.credit:hover,
+#report:hover {
+  color: var(--lime);
+}
+#report {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 13px;
+}
+.creator-page h3 {
+  margin-top: 28px;
+}
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 14px;
+}
+.listing {
+  display: block;
+  text-decoration: none;
+  font-size: 14px;
+}
+.listing b {
+  display: block;
+  margin-top: 8px;
+}
+.listing small,
+.listing .numbers {
+  margin: 4px 0;
+  color: var(--mute);
+}
+.listing .numbers {
+  flex-wrap: wrap;
+}
+.listing .stage {
+  aspect-ratio: 1;
+}
+.listing .stage:not(.wide-stage) .player {
+  width: 39%;
+}
+@media (max-width: 560px) {
+  .profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.transfer canvas {
+  display: block;
+  width: min(100%, 440px, 52dvh);
+  height: auto;
+  margin: 16px auto;
+  image-rendering: pixelated;
+}
+.transfer button {
+  display: flex;
+  margin: 12px auto;
+}
+.transfer .hint {
+  font-size: 13px;
+  color: var(--mute);
+}
+.transfer [role='status'] {
+  color: var(--lime);
+}
+.wide-stage .player,
+.detail .wide-stage .player {
+  width: 91%;
+  aspect-ratio: calc(1 / var(--phone-ratio));
+  padding: 1.6% 3%;
+  border-radius: 6% / 13%;
+  container-type: size;
+}
+.open .wide-stage {
+  aspect-ratio: 1.25;
+}
+:is(.wide-stage, .device.wide) .canvas {
+  font-size: 4cqh;
+}
+.wide-stage .player svg {
+  width: 8cqh;
+  height: 8cqh;
+  max-height: 96%;
+  max-width: 96%;
+  padding: 0;
+}
+.wide-stage .canvas .play:not(.physical) svg {
+  height: 8cqh;
+  width: 8cqh;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+}
+.wide-stage .canvas b {
+  font-size: 6cqh;
+}
+.wide-stage .canvas small {
+  font-size: 4.8cqh;
+}
+:is(.wide-stage, .device.wide) .canvas .queue-list {
+  display: block;
+  font: 500 4.3cqh/2.4 system-ui;
+  padding: 4% 8%;
+  border-radius: 5cqh;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--bg) 93%, var(--fg));
+  opacity: 1;
+}
+:is(.wide-stage, .device.wide) .canvas .seek {
+  height: 1.3cqh;
+}
+:is(.wide-stage, .device.wide) .canvas .physical svg {
+  padding: 0.7cqh;
+  max-height: 90%;
+}
+:is(.wide-stage, .device.wide) .canvas .bar-meter,
+:is(.wide-stage, .device.wide) .canvas .bar-lcd {
+  padding: 0.5cqh 2cqh;
+}
+:is(.wide-stage, .device.wide) .backdrop .machine:not(.record.classic) {
+  right: 41%;
+  bottom: 46%;
+  container-type: size;
+}
+:is(.wide-stage, .device.wide) .backdrop .machine.tape {
+  bottom: 32%;
+}
+:is(.wide-stage, .device.wide) .tape .tape-shell {
+  top: 6%;
+  left: 18%;
+  width: 64%;
+  height: 81%;
+}
+:is(.wide-stage, .device.wide) .tape.vertical .tape-shell {
+  width: 32%;
+  left: 32%;
+  height: 88%;
+}
+:is(.wide-stage, .device.wide) .tape.vertical:before {
+  display: none;
+}
+:is(.wide-stage, .device.wide) .machine .print {
+  font-size: 2.5cqw;
+}
+:is(.wide-stage, .device.wide) .disc .platter {
+  width: 85cqh;
+  top: 50%;
+}
+:is(.wide-stage, .device.wide) .disc.clear:before {
+  inset: 2% 26%;
+}
+:is(.wide-stage, .device.wide) .record.halo .platter {
+  width: 87cqh;
+  top: 50%;
+  left: 48%;
+}
+:is(.wide-stage, .device.wide) .record.halo .arm {
+  right: 28%;
+  width: 1cqw;
+}
+:is(.wide-stage, .device.wide) .canvas:has(.hardware) {
+  background: #15191b;
+  color: #eee;
+  --accent: #b8ef64;
+}
+:is(.wide-stage, .device.wide) .canvas .knob {
+  max-width: 8cqh;
+}
+
+:is(.wide-stage, .device.wide) .canvas .bar-fader .seek:before {
+  width: 3cqh;
+  height: 4cqh;
+  top: -1.4cqh;
+}
+:is(.wide-stage, .device.wide) .canvas .disc.portable .platter {
+  width: 71cqh;
+  box-shadow:
+    0 0 0 11cqh #181b20,
+    0 0 0 12cqh #94979c;
 }

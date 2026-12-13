@@ -6,24 +6,38 @@ Anyone can browse, bookmark and download designs without signing in. You need a 
 
 ## Build a Now Playing layout on desktop
 
-Open the [Now Playing builder beta](https://phillip9933.github.io/OtoHari-Community/builder.html) or select **Customize layout** on a player layout or pack. Start with any of the ten built-in portrait presets from OtoHari 1.8.0, a community layout, a blank canvas or a version 3 layout JSON file up to 64 KiB. Switch between Pixel 9 and iPhone 16 Pro proportions and try the seven app themes in the preview.
+Open the [Now Playing builder beta](https://phillip9933.github.io/OtoHari-Community/builder.html) or select **Customize layout** on a player layout or pack. Start with any of the ten built-in portrait presets or their ten Wide counterparts from OtoHari 1.8.0, a community layout, a blank canvas or a version 3 layout JSON file up to 64 KiB. Switch between Pixel 9 and iPhone 16 Pro proportions and try the seven app themes in the preview.
+
+Choose **Portrait** or **Landscape** above the preview. Switching an untouched built-in preset loads the app’s matching arrangement. Switching an edited or saved layout keeps the same grid so you can reposition the controls yourself. Each named save remembers its orientation. Use **Save a copy** to keep both arrangements. The app’s JSON format uses the same grid for both, so select the matching orientation when importing.
 
 Select an element in the list or on the player. Drag it to move it, drag any corner to resize it or enter grid coordinates in Properties. Arrow keys move one cell. Shift + arrows resize. Use Ctrl or Cmd + Z to undo and add Shift to redo. Red outlines mark overlapping tiles. Preview hides editing guides.
 
 The builder autosaves the current draft. Use **Save** (Ctrl or Cmd + S) to name a layout, update it or save a separate copy. Open or delete saved copies under **My layouts**. These copies stay in this browser. Export JSON to back them up before clearing browser data or switching devices. Only the player layout is exported. The preview uses sample music and approximates phone rendering. Import the file on your phone to check the result. Building, importing and exporting work without signing in. Nothing is uploaded automatically.
 
+## Send a layout to your phone
+
+Choose **Send to phone** in the builder or on a layout or pack. On your phone, open **Now Playing → More actions → Edit player layout**. Select **Portrait** or **Wide**, then **Layout library → Import → Photograph QR code**. Review the layout and choose **Load into editor → Apply layout**. You can also save the QR image and use **Open QR image**.
+
+The browser generates the code locally. Anyone who scans it can read the layout, including custom text. Use the JSON file if a layout is too large for one code. A pack’s theme transfers separately.
+
+## Creators and reports
+
+Click a creator’s name to see all their published layouts, themes and packs, with total likes and file downloads. Use **Copy profile link** to share the page. See the [OtoHari profile](https://phillip9933.github.io/OtoHari-Community/#/creator/otohari) for the built-in designs.
+
+To flag a problem, open the affected design, select the version, then choose **Report a design**. Complete the GitHub form for maintainer review. Reports and usernames are public. Leave out personal information and private files.
+
 ## Share a design
 
-Open **Submit a design** in the gallery or use the [GitHub submission form](https://github.com/phillip9933/OtoHari-Community/issues/new?template=design.yml). Use **Submit to GitHub** in the builder to copy the layout and paste it into Files, or attach your layout JSON, theme JSON or both. GitHub submissions are public. Remove any personal details from your files before sharing them. Every submission gets a manual review. The built-in layouts and themes come from the app. The previews use fictional tracks and original illustrations. Previews approximate the layout and may differ from your device.
+Open **Submit a design** in the gallery or use the [GitHub submission form](https://github.com/phillip9933/OtoHari-Community/issues/new?template=design.yml). Use **Submit to GitHub** in the builder to copy the layout and paste it into Files, or attach your layout JSON, theme JSON or both. Choose the layout orientation for a layout or pack. GitHub submissions are public. Remove any personal details from your files before sharing them. Every submission gets a manual review. The built-in layouts and themes come from the app. The previews use fictional tracks and original illustrations. Previews approximate the layout and may differ from your device.
 
-Open **My submissions** in the gallery to sign in on GitHub and find published designs by username. Use [your issues](https://github.com/phillip9933/OtoHari-Community/issues?q=is%3Aissue%20author%3A%40me) to track your requests and edit pending submissions. To update a published design, open its page, choose **Submit an edit or new version**, and use your original GitHub account. Describe the change and attach any replacement files. For edits to the name or description alone, enter “unchanged” in Files. Each approved revision keeps the original link, likes and download history.
+Open **My submissions** in the gallery to sign in on GitHub and find published designs by username. Use [your issues](https://github.com/phillip9933/OtoHari-Community/issues?q=is%3Aissue%20author%3A%40me) to track your requests and edit pending submissions. To update a published design, open its page, choose **Submit an edit or new version**, and use your original GitHub account. Describe the change and attach any replacement files. For edits to the name or description alone, enter “unchanged” in Files. Each approved revision keeps the original link, likes and download history. The original link always opens the latest version. Select a version before choosing **Copy link** to share that specific revision.
 
-Use the heart reaction on the linked GitHub post to like a design. Bookmarks stay in your browser. The download counter adds up file downloads across versions. Downloading both files in a pack counts twice. Previews use separate data. Counts refresh on publication and about every two hours.
+Use the heart reaction on the linked GitHub post to like a design. Bookmarks stay in your browser. The download counter adds up file downloads across versions. Downloading both files in a pack counts twice. Previews, QR transfers and theme copies use separate data and do not increment downloads. Counts refresh on publication and about every two hours.
 
 ## Import a design
 
-- For a layout, open **Now Playing → More actions → Edit player layout → Share player layout**. Import the downloaded JSON, preview it and save.
-- For a theme, copy the JSON text into **Settings → Appearance & layout → Themes → Edit or share theme** and choose **Apply theme**.
+- For a layout, open **Now Playing → More actions → Edit player layout → Layout library → Import → Choose layout file**. Review the layout, choose **Load into editor**, then **Apply layout**.
+- For a theme, choose **Copy theme JSON**, paste into **Settings → Appearance & layout → Themes → Edit or share theme** and choose **Apply theme**.
 - A pack includes both files. Import either or both. Save your current setup first.
 
 ## Run locally
@@ -39,3 +53,5 @@ python3 -m http.server --bind 127.0.0.1 -d dist 8842
 Visit http://127.0.0.1:8842/. Local builds use local downloads and omit live reaction links. See [the maintainer guide](MAINTAINING.md) for review and publication.
 
 The OtoHari logo uses outlined Adwaita Sans lettering. The [font license](site/adwaita-sans-OFL.txt) accompanies it.
+
+The browser uses the locally bundled encoder from qr 0.7.2 by Paul Miller. See its [MIT license](site/vendor/qr-LICENSE.txt).

@@ -14,10 +14,15 @@ const names = (path) => {
   return readdirSync(path).sort();
 };
 // Match the order of the mobile preset pickers.
-const builtIns =
-  'classic cassette pocket-tape portable-tape recorder-tape turntable halo studio-cd clear-cd cd dark light midnight studio paper ocean dusk'.split(
+const layouts =
+  'classic cassette pocket-tape portable-tape recorder-tape turntable halo studio-cd clear-cd cd'.split(
     ' ',
   );
+const builtIns = [
+  ...layouts,
+  ...layouts.map((id) => id + '-wide'),
+  ...'dark light midnight studio paper ocean dusk'.split(' '),
+];
 const order = (id) => (builtIns.includes(id) ? builtIns.indexOf(id) : Infinity);
 export function readCatalog(root = 'designs') {
   return names(root)

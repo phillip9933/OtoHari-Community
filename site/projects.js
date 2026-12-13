@@ -25,7 +25,7 @@ export function projects(storage) {
     if (ref && get(ref.id).revision !== ref.revision)
       throw Error('This layout changed in another tab. Reopen it or save a new copy.');
   }
-  function save({ name, layout, cover, theme }, ref) {
+  function save({ name, layout, cover, theme, wide = false }, ref) {
     name = name.trim();
     if (!name || name.length > 60) throw Error('Enter a name up to 60 characters.');
     encode(layout);
@@ -39,6 +39,7 @@ export function projects(storage) {
       layout,
       cover,
       theme,
+      wide,
     };
     storage.setItem(prefix + id, JSON.stringify(item));
     return item;

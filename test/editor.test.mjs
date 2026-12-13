@@ -9,6 +9,7 @@ test('every element can be added and exported as a portable layout', () => {
     const tile = newTile(layout.sections, key);
     assert.ok(tile, key);
     assert.ok(fits(layout.sections, tile.grid));
+    if (key === 'artwork') tile.artworkBehind = true;
     layout.sections.push(tile);
   }
   assert.equal(newTile(layout.sections, 'toggle'), undefined);
@@ -46,4 +47,30 @@ test('size is checked in bytes before saving a custom layout', () => {
     layout.sections.push(tile);
   }
   assert.throws(() => encode(layout), /64 KiB/);
+});
+
+test('the player picker includes the app controls and previews custom text as text', async () => {
+  const { cell } = await import('../site/preview.js');
+  for (const key of [
+    'settings',
+    'heading',
+    'play',
+    'pause',
+    'track-radio',
+    'quality',
+    'queue-panel',
+    'modes',
+    'transport',
+  ]) {
+    const tile = newTile([], key);
+    assert.ok(encode({ ...blank(), sections: [tile] }));
+    assert.match(cell(tile, 'blue'), /<svg|<small>|UP NEXT/);
+  }
+  const custom = {
+    ...newTile([], 'text'),
+    template: '<strong>{title}</strong> {artist} {album} {unknown}',
+  };
+  const html = cell(custom, 'blue');
+  assert.match(html, /&lt;strong&gt;North Star&lt;\/strong&gt; Tidal Arc Open Roads {unknown}/);
+  assert(!html.includes('<strong>'));
 });

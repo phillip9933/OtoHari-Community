@@ -1,5 +1,7 @@
+import { repo } from './community.js';
+import { showTransfer } from './transfer.js';
 import { projects } from './projects.js';
-import { cell, themeStyle, escape, icon, tracks } from './preview.js';
+import { cell, samples, themeStyle, escape, icon, tracks } from './preview.js';
 import { blank, part, label, parts, fits, newTile, changeBox, encode } from './editor.js';
 import { covers, validateTheme, parseFile } from './validate.js';
 
@@ -9,21 +11,14 @@ const canvas = $('.canvas'),
   modal = $('dialog'),
   inspector = $('#inspector');
 const storageKey = 'otohari.builder.v3';
-const samples = {
-  album: 'Open Roads',
-  elapsed: '1:16',
-  duration: '3:31',
-  remaining: '−2:15',
-  position: '1',
-  count: '12',
-};
-const textParts = ['title', 'artist', 'album', 'text'];
+const textParts = ['title', 'artist', 'album', 'text', 'heading'];
 const bars = ['timeline', 'seek'];
 const history = [],
   future = [];
 const templates = new Map(),
   themes = new Map();
-let project = null;
+let project = null,
+  wide = false;
 let layout = blank(),
   selected = '',
   cover = 'ember',
@@ -36,6 +31,12 @@ const glyph = (key) =>
     {
       favorite: 'heart',
       album: 'artwork',
+      heading: 'title',
+      'queue-panel': 'queue',
+      transport: 'toggle',
+      modes: 'repeat',
+      quality: 'levels',
+      play: 'toggle',
       text: 'title',
       seek: 'timeline',
       'up-next': 'queue',
@@ -58,6 +59,7 @@ function persist() {
         layout,
         cover,
         project,
+        wide,
         phone: $('#phone').value,
         theme: $('#theme').value,
         revision: 2,
@@ -71,9 +73,10 @@ function persist() {
   }
 }
 function snapshot() {
-  return { layout, selected, cover, project, theme: $('#theme').value };
+  return { layout, selected, cover, project, wide, theme: $('#theme').value };
 }
 function restore(state) {
+  wide = state.wide === true;
   layout = state.layout;
   project = state.project || null;
   $('#theme').value = themes.has(state.theme) ? state.theme : 'dark';
@@ -82,7 +85,14 @@ function restore(state) {
   persist();
   render();
 }
-function commit(next, id = selected, sample = cover, ref = project, theme = $('#theme').value) {
+function commit(
+  next,
+  id = selected,
+  sample = cover,
+  ref = project,
+  theme = $('#theme').value,
+  landscape = wide,
+) {
   try {
     if (next.sections.length) encode(next);
   } catch (error) {
@@ -94,7 +104,7 @@ function commit(next, id = selected, sample = cover, ref = project, theme = $('#
   if (history.length > 80) history.shift();
   future.length = 0;
   message('');
-  restore({ layout: next, selected: id, cover: sample, project: ref, theme });
+  restore({ layout: next, selected: id, cover: sample, project: ref, theme, wide: landscape });
   return true;
 }
 function travel(from, to) {
@@ -115,9 +125,9 @@ function patch(changes) {
     sections: layout.sections.map((s) => (s.id === selected ? { ...s, ...changes } : s)),
   });
 }
-function loadLayout(data, sample, ref = null, theme) {
+function loadLayout(data, sample, ref = null, theme, landscape = wide) {
   const id = data.sections.find((s) => s.id === 'player-title')?.id || data.sections[0]?.id || '';
-  commit(data, id, sample, ref, theme);
+  commit(data, id, sample, ref, theme, landscape);
 }
 function remove() {
   const sections = layout.sections.filter((s) => s.id !== selected);
@@ -181,12 +191,40 @@ function togglePreview() {
   render();
 }
 $('#preview').onclick = togglePreview;
+function orient(next) {
+  if (next === wide || drag) return;
+  // A pristine built-in can switch to its native companion. Preserve custom grids verbatim.
+  const stock =
+    !project &&
+    [...templates.values()].find(
+      (t) => t.builtIn && t.wide === wide && JSON.stringify(t.layout) === JSON.stringify(layout),
+    );
+  const target = stock && (next ? stock.id + '-wide' : stock.id.replace(/-wide$/, ''));
+  const pair =
+    target &&
+    [...templates.values()].findLast((t) => t.id === target && t.builtIn && t.wide === next);
+  if (pair) loadLayout(pair.layout, cover, null, $('#theme').value, next);
+  else if (
+    commit(layout, selected, cover, project, $('#theme').value, next) &&
+    layout.sections.length
+  )
+    message('Kept your grid. Choose a starting layout for a different arrangement.');
+}
+$('#landscape').onclick = () => orient(true);
+$('#portrait').onclick = () => orient(false);
+$('#qr').onclick = () => {
+  show(
+    '<h2 id="modalHeading">Send to phone</h2><div class="transfer"></div><div class="actions"><button id="qrFile" class="button">Export JSON</button></div>',
+  );
+  $('#qrFile').onclick = download;
+  showTransfer($('.transfer'), layout, wide);
+};
 $('#preset').onchange = (e) => {
   const key = e.target.value;
   if (key === 'blank') loadLayout(blank(), cover);
   else if (templates.has(key)) {
     const t = templates.get(key);
-    loadLayout(t.layout, t.cover);
+    loadLayout(t.layout, t.cover, null, t.theme, t.wide);
   }
   e.target.value = '';
 };
@@ -200,7 +238,16 @@ $('#file').onchange = async (e) => {
   try {
     if (file.size > 65536) throw Error('Choose a layout up to 64 KiB.');
     const data = parseFile('layout', new Uint8Array(await file.arrayBuffer()));
-    loadLayout(data, cover);
+    const known = [...templates.values()].find(
+      (t) => JSON.stringify(t.layout) === JSON.stringify(data),
+    );
+    loadLayout(
+      data,
+      cover,
+      null,
+      undefined,
+      known?.wide ?? (/-wide(?:-v[0-9]+-layout)?\.json$/i.test(file.name) || wide),
+    );
     message('Imported layout. Undo to restore your last draft.');
   } catch (error) {
     message('Import failed. ' + error.message);
@@ -221,7 +268,7 @@ function saveDialog() {
   function save(copy) {
     try {
       const saved = projects(localStorage).save(
-        { name: name.value, layout, cover, theme: $('#theme').value },
+        { name: name.value, layout, cover, wide, theme: $('#theme').value },
         copy ? null : project,
       );
       project = reference(saved);
@@ -259,7 +306,7 @@ function library() {
     ${(items || [])
       .map(
         (item, i) => `<div class="project">
-    <button data-open="${i}">${escape(item.name)}<small>${new Date(item.updated).toLocaleString()} · Open</small></button>
+    <button data-open="${i}">${escape(item.name)}<small>${item.wide ? 'Landscape' : 'Portrait'} · ${new Date(item.updated).toLocaleString()} · Open</small></button>
     <button data-remove="${i}" aria-label="Delete ${escape(item.name)}">${icon('trash')}</button></div>`,
       )
       .join('')}
@@ -271,7 +318,7 @@ function library() {
         if (open !== undefined) {
           const item = projects(localStorage).get(items[open].id);
           modal.close();
-          loadLayout(item.layout, item.cover, reference(item), item.theme);
+          loadLayout(item.layout, item.cover, reference(item), item.theme, item.wide === true);
           message('Opened “' + item.name + '”. Undo to go back.');
         } else {
           const item = items[remove];
@@ -306,7 +353,8 @@ function download() {
     const url = URL.createObjectURL(new Blob([encode(layout)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'otohari-player-layout.json';
+    const name = project?.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '');
+    a.download = 'otohari-' + (name || 'player-layout') + (wide ? '-wide' : '') + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   } catch (error) {
@@ -316,8 +364,12 @@ function download() {
 $('#export').onclick = download;
 $('#share').onclick = () => {
   show(
-    '<h2 id="modalHeading">Share your layout</h2><p>Copy your layout and paste it into Files on the GitHub form, or attach the exported JSON. Check custom text for personal information. Submissions are public and reviewed before publication.</p><div class="actions"><button class="primary" id="copyLayout">Copy layout</button><button class="button" id="saveFile">Export JSON</button><a href="https://github.com/phillip9933/OtoHari-Community/issues/new?template=design.yml" target="_blank" rel="noopener">Open GitHub form ↗</a></div><p>Updating a published design? Use the edit link on its gallery page with the same GitHub account.</p>',
+    '<h2 id="modalHeading">Share your layout</h2><p>Copy your layout and paste it into Files on the GitHub form, or attach the exported JSON. Check custom text for personal information. Submissions are public and reviewed before publication.</p><div class="actions"><button class="primary" id="copyLayout">Copy layout</button><button class="button" id="saveFile">Export JSON</button><a id="submitLayout" target="_blank" rel="noopener">Open GitHub form ↗</a></div><p>Updating a published design? Use the edit link on its gallery page with the same GitHub account.</p>',
   );
+  const form = $('#submitLayout');
+  const url = new URL(repo + '/issues/new?template=design.yml');
+  url.searchParams.set('orientation', wide ? 'Landscape' : 'Portrait');
+  form.href = url.href;
   $('#saveFile').onclick = download;
   $('#copyLayout').onclick = async (e) => {
     try {
@@ -329,26 +381,18 @@ $('#share').onclick = () => {
   };
 };
 function paintTile(el, s) {
+  const unit = wide ? 'cqh' : 'cqw';
   const key = part(s.id);
   el.dataset.id = s.id;
   el.title = preview ? '' : label(s.id);
-  if (s.padding !== undefined) el.style.padding = s.padding / 3.6 + 'cqw';
+  if (s.padding !== undefined) el.style.padding = s.padding / 3.6 + unit;
   el.style.justifyContent = s.align || (textParts.includes(key) ? 'start' : 'center');
   el.style.alignItems = s.vAlign || 'center';
-  const [title, artist] = tracks[cover];
-  const sample = { ...samples, title, artist };
-  if (textParts.includes(key) || Object.hasOwn(sample, key)) {
-    const value =
-      key === 'text'
-        ? (s.template ?? '{title} · {artist}').replace(/\{(\w+)\}/g, (t, k) =>
-            Object.hasOwn(sample, k) ? sample[k] : t,
-          )
-        : sample[key];
-    const node = document.createElement(key === 'title' ? 'b' : 'small');
-    node.textContent = value;
+  if (textParts.includes(key) || Object.hasOwn(samples, key)) {
+    const node = el.firstElementChild;
     node.style.fontSize =
       (key === 'title' ? 6.8 : 4.8) * ({ small: 0.8, normal: 1, large: 1.2 }[s.textSize] || 1) +
-      'cqw';
+      unit;
     if (s.maxLines !== 1) {
       Object.assign(node.style, {
         whiteSpace: 'normal',
@@ -358,7 +402,6 @@ function paintTile(el, s) {
         textAlign: s.align || 'start',
       });
     }
-    el.replaceChildren(node);
   } else if (bars.includes(key)) {
     el.style.flexDirection = 'column';
     el.style.alignItems = 'stretch';
@@ -379,12 +422,12 @@ function paintTile(el, s) {
         '<span class="times">' + times.map((t) => '<span>' + t + '</span>').join('') + '</span>',
       );
   } else if (key === 'rating') {
-    el.style.fontSize = (s.iconSize ?? 22) / 3.6 + 'cqw';
+    el.style.fontSize = (s.iconSize ?? 22) / 3.6 + unit;
     el.style.color = 'var(--accent)';
   } else if (el.querySelector('svg')) {
     el.style.setProperty(
       '--iconSize',
-      s.iconMode === 'fill' ? '100%' : (s.iconSize ?? (key === 'toggle' ? 34 : 22)) / 3.6 + 'cqw',
+      s.iconMode === 'fill' ? '100%' : (s.iconSize ?? (key === 'toggle' ? 34 : 22)) / 3.6 + unit,
     );
     if (s.showLabel) {
       el.style.flexDirection = s.labelPosition === 'above' ? 'column-reverse' : 'column';
@@ -417,6 +460,10 @@ function choose(id) {
 }
 function render() {
   const sections = layout.sections;
+  device.classList.toggle('wide', wide);
+  $('#portrait').setAttribute('aria-pressed', !wide);
+  $('#landscape').setAttribute('aria-pressed', wide);
+  $('#qr').disabled = !sections.length;
   $('#count').textContent = sections.length;
   $('#save').disabled = $('#export').disabled = $('#share').disabled = !sections.length;
   $('#undo').disabled = !history.length;
@@ -449,7 +496,7 @@ function render() {
         '"></button>',
     )
     .join('');
-  device.className = 'device';
+
   device.style.cssText = themeStyle(themes.get($('#theme').value));
   device.dataset.phone = $('#phone').value;
   canvas.innerHTML = sections.map((s) => cell(s, cover)).join('');
@@ -600,7 +647,9 @@ function properties() {
     );
   } else if (
     parts[key] &&
-    !['artwork', 'elapsed', 'duration', 'remaining', 'up-next'].includes(key)
+    !['artwork', 'elapsed', 'duration', 'remaining', 'up-next', 'queue-panel', 'quality'].includes(
+      key,
+    )
   ) {
     if (key !== 'rating')
       fields.push(select('iconMode', 'Icon size', ['fixed', 'fill|Fill tile'], 'fixed'));
@@ -794,7 +843,18 @@ async function start() {
       read('previews.json'),
     ]);
     // Retire only untouched first-beta samples. Never discard a customized draft.
-    if ((draft && !draft.revision) || (query.has('design') && !previews[query.get('design')])) {
+    const requested = new Set([query.get('design')]);
+    const includePack = (key) => {
+      if (typeof key === 'string' && key.includes('@')) requested.add(key.split('@')[0]);
+    };
+    includePack(draft?.theme);
+    try {
+      for (const item of projects(localStorage).list()) includePack(item.theme);
+    } catch {}
+    if (
+      (draft && !draft.revision) ||
+      [...requested].some((id) => id && !Object.hasOwn(previews, id))
+    ) {
       try {
         const old = await read('archive.json');
         if (
@@ -805,8 +865,8 @@ async function start() {
           )
         )
           draft = null;
-        const linked = old.designs.find((d) => d.id === query.get('design'));
-        if (linked) {
+        for (const linked of old.designs) {
+          if (!requested.has(linked.id)) continue;
           designs.push({ ...linked, archived: true });
           previews[linked.id] = old.previews[linked.id];
         }
@@ -820,13 +880,40 @@ async function start() {
         $('#theme').add(new Option(d.name, d.id));
       }
       if (d.kind === 'theme') continue;
+      if (!query.has('v') && query.get('design') === d.id)
+        query.set('v', d.versions.at(-1).version);
       for (const version of d.versions) {
         const data = previews[d.id][version.version].layout;
         encode(data);
         if (!covers.includes(d.cover)) continue;
         const key = d.id + '@' + version.version;
-        templates.set(key, { layout: data, cover: d.cover, name: d.name });
-        if (!d.archived && version === d.versions.at(-1)) $('#preset').add(new Option(d.name, key));
+        const theme = d.kind === 'pack' ? key : undefined;
+        if (theme) {
+          const palette = previews[d.id][version.version].theme;
+          validateTheme(palette);
+          themes.set(theme, palette);
+          $('#theme').add(new Option(d.name + ' · pack v' + version.version, theme));
+        }
+        templates.set(key, {
+          id: d.id,
+          builtIn: !d.ownerId && !d.archived,
+          layout: data,
+          cover: d.cover,
+          name: d.name,
+          theme,
+          wide: d.orientation === 'landscape',
+        });
+
+        if (!d.archived && version === d.versions.at(-1)) {
+          const group = d.orientation === 'landscape' ? 'Landscape' : 'Portrait';
+          let choices = $('#preset optgroup[label="' + group + '"]');
+          if (!choices) {
+            choices = document.createElement('optgroup');
+            choices.label = group;
+            $('#preset').append(choices);
+          }
+          choices.append(new Option(d.name, key));
+        }
       }
     }
   } catch {
@@ -840,6 +927,7 @@ async function start() {
   const init = (data) => ({
     layout: data.layout,
     theme: data.theme,
+    wide: data.wide,
     project: data.project,
     cover: data.cover,
     selected:
@@ -862,7 +950,7 @@ async function start() {
     $('#exportDraft').onclick = download;
     $('#openDesign').onclick = () => {
       modal.close();
-      loadLayout(fromGallery.layout, fromGallery.cover);
+      loadLayout(fromGallery.layout, fromGallery.cover, null, fromGallery.theme, fromGallery.wide);
     };
   } else restore(init(fromGallery || initial));
   $('main').inert = false;

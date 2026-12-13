@@ -4,6 +4,7 @@ export const parts = {
   artwork: ['Artwork', 30, 20],
   close: ['Close player', 4, 4],
   volume: ['Volume', 9, 4],
+  heading: ['Player heading', 18, 4],
   title: ['Track title', 22, 3],
   artist: ['Artist', 22, 2],
   album: ['Album', 20, 2],
@@ -28,6 +29,14 @@ export const parts = {
   playlist: ['Add to playlist'],
   sleep: ['Sleep timer'],
   levels: ['Visualizer'],
+  play: ['Play'],
+  pause: ['Pause'],
+  'track-radio': ['Track radio'],
+  quality: ['Audio quality', 12, 4],
+  settings: ['Player settings'],
+  transport: ['Playback controls', 30, 6],
+  modes: ['Playback modes', 30, 6],
+  'queue-panel': ['Queue panel', 11, 32],
   'up-next': ['Up next', 26, 8],
 };
 export const blank = () => ({ format: 'droppedneedle-player-layout', version: 3, sections: [] });

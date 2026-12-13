@@ -47,6 +47,13 @@
         </p>
       </aside>
       <section class="work" aria-label="Layout editor">
+        <div class="modes">
+          <div role="group" aria-label="Orientation">
+            <button id="portrait" aria-pressed="true">Portrait</button>
+            <button id="landscape" aria-pressed="false">Landscape</button>
+          </div>
+          <button id="qr" disabled><i data-icon="qr"></i>Send to phone</button>
+        </div>
         <div class="tools">
           <button id="undo" aria-label="Undo" title="Undo (Ctrl or Cmd + Z)">
             <i data-icon="undo"></i>
@@ -62,7 +69,7 @@
           <button id="preview" aria-pressed="false"><i data-icon="eye"></i>Preview</button>
         </div>
         <div class="workspace">
-          <div class="device ember">
+          <div class="device">
             <div class="camera" aria-hidden="true"></div>
             <div class="canvas" tabindex="0" aria-label="30 by 40 layout grid"></div>
             <div class="homebar"></div>
