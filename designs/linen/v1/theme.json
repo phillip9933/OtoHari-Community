@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Linen",
+  "base": "light",
+  "colors": {
+    "bg": "#fcf3e3",
+    "surface": "#f6ead1",
+    "raised": "#ebd9c0",
+    "text": "#34251d",
+    "muted": "#795b4b",
+    "accent": "#9e4226",
+    "on-accent": "#fff7ee",
+    "line": "#c6ad93"
+  },
+  "corners": 12,
+  "spacing": 16,
+  "typeface": "serif"
+}

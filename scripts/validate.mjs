@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+
+const fields = (s) => s.split(' ');
+const options = {
+  iconMode: 'fixed fill',
+  labelPosition: 'above below',
+  seekStyle: 'standard animated waveform',
+  lyricsMode: 'artwork sheet',
+  align: 'start center end',
+  vAlign: 'start center end',
+  textSize: 'small normal large',
+  placement: 'header header-start header-end hidden',
+  icon: 'default none play circle-play square-play skip-back skip-forward rewind fast-forward shuffle repeat heart star disc music user-round album type list plus download settings cast chevron-down volume',
+};
+const ranges = {
+  width: [1, 12],
+  contentWidth: [20, 100],
+  minHeight: [0, 640],
+  gap: [0, 32],
+  padding: [0, 32],
+  iconSize: [12, 64],
+  maxLines: [0, 8],
+};
+const booleans = fields(
+  'stack showElapsed showDuration showRemaining sameRow showLabel reserveLines preview',
+);
+const navigation = fields('menu close settings queue output');
+const ids = [
+  ...navigation,
+  ...fields(
+    'artwork track timeline transport modes lyrics more up-next heading sleep favorite playlist download rating quality seek levels title artist album elapsed duration remaining previous toggle next repeat shuffle tools',
+  ),
+];
+const allowed = [
+  ...Object.keys(options),
+  ...Object.keys(ranges),
+  ...booleans,
+  ...fields('grid id title template labelName'),
+];
+const record = (x) => x && typeof x === 'object' && !Array.isArray(x);
+const only = (o, keys) =>
+  assert(
+    record(o) && Object.keys(o).every((k) => keys.includes(k)),
+    'Unknown field or invalid object',
+  );
+const string = (s, n) => typeof s === 'string' && s.length <= n;
+const integer = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+
+export function validateLayout(data) {
+  only(data, fields('format version sections'));
+  assert(
+    data.format === 'droppedneedle-player-layout' && data.version === 3,
+    'Export a version 3 player layout',
+  );
+  assert(Array.isArray(data.sections) && data.sections.length, 'Missing player sections');
+  const seen = new Set(),
+    cells = new Set();
+  for (const s of data.sections) {
+    only(s, allowed);
+    assert(string(s.id, 64) && s.id.startsWith('player-'));
+    const id = s.id.slice(7);
+    const custom = /^text(?:-(?:[2-9]|[1-9]\d+))?$/.test(id);
+    assert(
+      !seen.has(id) && (ids.includes(id) || custom || /^slot-[1-9]\d*$/.test(id)),
+      'Unknown or duplicate player section',
+    );
+    seen.add(id);
+    assert(string(s.title, 64) && typeof s.preview === 'boolean');
+    if ('template' in s) assert(custom && string(s.template, 512));
+    if ('labelName' in s) assert(string(s.labelName, 64));
+    if ('placement' in s && s.placement !== 'header') assert(navigation.includes(id));
+    for (const k of booleans) if (k in s) assert(typeof s[k] === 'boolean', k);
+    for (const [k, v] of Object.entries(options)) if (k in s) assert(fields(v).includes(s[k]), k);
+    for (const [k, [min, max]] of Object.entries(ranges))
+      if (k in s)
+        assert(
+          integer(s[k], min, max) ||
+            (k === 'padding' && Number.isFinite(s[k]) && s[k] >= min && s[k] <= max),
+          k,
+        );
+    only(s.grid, fields('x y w h'));
+    const { x, y, w, h } = s.grid;
+    assert(
+      integer(w, 1, 30) && integer(h, 1, 40) && integer(x, 0, 30 - w) && integer(y, 0, 40 - h),
+      'Outside grid',
+    );
+    for (let col = x; col < x + w; col++)
+      for (let row = y; row < y + h; row++) {
+        const index = row * 30 + col;
+        assert(!cells.has(index), 'Overlapping player sections');
+        cells.add(index);
+      }
+  }
+}
+export function validateTheme(t) {
+  only(t, fields('version name colors corners spacing typeface base roles'));
+  assert(t.version === 1 && string(t.name, 40) && t.name.trim(), 'Invalid theme name or version');
+  assert(
+    integer(t.corners, 0, 24) &&
+      integer(t.spacing, 8, 24) &&
+      fields('sans serif system').includes(t.typeface),
+  );
+  if ('base' in t) assert(fields('light dark midnight').includes(t.base));
+  const colors = fields('bg surface raised text muted accent on-accent line');
+  const hex = (c) => typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c);
+  only(t.colors, colors);
+  assert(
+    colors.every((k) => hex(t.colors[k])),
+    'Expected eight hex colors',
+  );
+  if ('roles' in t) {
+    only(
+      t.roles,
+      fields(
+        '--dn-title --dn-action --dn-action-content --dn-action-edge --dn-focus --dn-edge --color-info --color-info-content --color-success --color-success-content --color-warning --color-warning-content --color-error --color-error-content',
+      ),
+    );
+    assert(Object.values(t.roles).every(hex), 'Invalid role color');
+  }
+}
+export function parseFile(type, bytes) {
+  assert(bytes.length <= (type === 'layout' ? 65536 : 4096), 'File exceeds size limit');
+  const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  if (type === 'layout') validateLayout(value);
+  else validateTheme(value);
+  return value;
+}
+export const covers = fields('ember blue bloom green amber night');
+export function validateMetadata(d) {
+  only(d, fields('name author description cover tags versions ownerId'));
+  for (const [k, n] of Object.entries({ name: 60, author: 40, description: 320 }))
+    assert(string(d[k], n) && d[k].trim(), k);
+  assert(covers.includes(d.cover));
+  assert(
+    Array.isArray(d.tags) && d.tags.length <= 6 && d.tags.every((t) => string(t, 25) && t.trim()),
+  );
+  if ('ownerId' in d) assert(Number.isSafeInteger(d.ownerId) && d.ownerId > 0);
+  assert(Array.isArray(d.versions) && d.versions.length);
+  d.versions.forEach((v, i) => {
+    only(v, fields('version date notes'));
+    assert(
+      v.version === i + 1 &&
+        string(v.notes, 300) &&
+        v.notes.trim() &&
+        /^\d{4}-\d\d-\d\d$/.test(v.date),
+    );
+    assert(new Date(v.date).toISOString().startsWith(v.date));
+  });
+}

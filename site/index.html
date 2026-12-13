@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101112" />
+    <meta
+      name="description"
+      content="Browse and share community player layouts, app themes and design packs for OtoHari."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://tally.so; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>OtoHari Community</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="gallery.css" />
+    <script type="module" src="gallery.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"><img src="logo.svg" alt="OtoHari" /><span>Community</span></a>
+        <nav>
+          <button id="saved" aria-pressed="false" aria-label="Saved designs">
+            <i data-icon="bookmark"></i><span>Saved</span>
+          </button>
+          <button id="help" aria-label="How it works"><i data-icon="help"></i></button>
+          <button class="primary" id="submit">
+            <i data-icon="plus"></i>Submit<span> a design</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1>Community gallery</h1>
+          <p>Discover and share new looks for OtoHari.</p>
+        </div>
+        <label class="search"
+          ><i data-icon="search"></i
+          ><input
+            type="search"
+            aria-label="Search designs"
+            placeholder="Search designs, creators, tags"
+        /></label>
+      </div>
+      <div class="filters">
+        <div id="tabs" role="group" aria-label="Design type">
+          <button data-kind="layout" aria-pressed="true">
+            <i data-icon="layout"></i>Player layouts
+          </button>
+          <button data-kind="theme" aria-pressed="false">
+            <i data-icon="palette"></i>App themes
+          </button>
+          <button data-kind="pack" aria-pressed="false">
+            <i data-icon="pack"></i>Design packs
+          </button>
+        </div>
+        <label class="sort"
+          ><i data-icon="sort"></i
+          ><select aria-label="Sort designs">
+            <option value="date">Newest</option>
+            <option value="likes">Most liked</option>
+            <option value="downloads">Most downloaded</option>
+            <option value="name">Name A–Z</option></select
+          ><i data-icon="down"></i
+        ></label>
+      </div>
+      <p role="status" id="status">Loading designs…</p>
+      <section id="gallery" aria-label="Designs"></section>
+      <footer>
+        <span id="timestamp"></span
+        ><a href="https://github.com/phillip9933/OtoHari-Community" target="_blank" rel="noopener"
+          >View on GitHub ↗</a
+        >
+      </footer>
+    </main>
+    <dialog aria-labelledby="heading">
+      <button id="close" aria-label="Close"><i data-icon="close"></i></button>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>

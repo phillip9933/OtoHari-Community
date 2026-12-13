@@ -1,0 +1,17 @@
+{
+  "name": "Field Notes",
+  "author": "OtoHari",
+  "description": "Highland’s rating controls paired with the Orchard palette.",
+  "tags": [
+    "Dark",
+    "Ratings"
+  ],
+  "cover": "green",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

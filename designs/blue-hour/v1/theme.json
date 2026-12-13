@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Blue hour",
+  "base": "dark",
+  "colors": {
+    "bg": "#0c1425",
+    "surface": "#132038",
+    "raised": "#223454",
+    "text": "#edf4ff",
+    "muted": "#abc6e5",
+    "accent": "#90c9ff",
+    "on-accent": "#071d33",
+    "line": "#365173"
+  },
+  "corners": 12,
+  "spacing": 16,
+  "typeface": "sans"
+}

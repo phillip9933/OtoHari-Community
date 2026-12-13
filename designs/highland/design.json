@@ -1,0 +1,17 @@
+{
+  "name": "Highland",
+  "author": "OtoHari",
+  "description": "Rate tracks without leaving the player. The cover sits above the track and playback controls.",
+  "tags": [
+    "Ratings",
+    "Artwork"
+  ],
+  "cover": "green",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

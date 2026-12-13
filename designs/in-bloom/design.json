@@ -1,0 +1,17 @@
+{
+  "name": "In Bloom",
+  "author": "OtoHari",
+  "description": "A centered cover with playback controls above the waveform.",
+  "tags": [
+    "Centered",
+    "Waveform"
+  ],
+  "cover": "bloom",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

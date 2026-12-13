@@ -1,0 +1,17 @@
+{
+  "name": "Daybreak",
+  "author": "OtoHari",
+  "description": "Centered titles above the cover, with a waveform and direct access to lyrics, audio output and the queue.",
+  "tags": [
+    "Waveform",
+    "Lyrics"
+  ],
+  "cover": "blue",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Orchard",
+  "base": "dark",
+  "colors": {
+    "bg": "#151e15",
+    "surface": "#202b1d",
+    "raised": "#2e4027",
+    "text": "#f3faea",
+    "muted": "#c0d1b6",
+    "accent": "#bdef89",
+    "on-accent": "#13210a",
+    "line": "#48593f"
+  },
+  "corners": 12,
+  "spacing": 16,
+  "typeface": "sans"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Stillwater",
+  "author": "OtoHari",
+  "description": "A seek bar tucked under the artwork and three essential controls.",
+  "tags": [
+    "Minimal",
+    "Centered"
+  ],
+  "cover": "night",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

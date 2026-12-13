@@ -1,0 +1,123 @@
+{
+  "format": "droppedneedle-player-layout",
+  "version": 3,
+  "sections": [
+    {
+      "id": "player-title",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 2,
+        "y": 0,
+        "w": 26,
+        "h": 3
+      },
+      "align": "center",
+      "textSize": "large"
+    },
+    {
+      "id": "player-artist",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 2,
+        "y": 3,
+        "w": 26,
+        "h": 2
+      },
+      "align": "center"
+    },
+    {
+      "id": "player-artwork",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 3,
+        "y": 6,
+        "w": 24,
+        "h": 18
+      }
+    },
+    {
+      "id": "player-timeline",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 2,
+        "y": 25,
+        "w": 26,
+        "h": 4
+      },
+      "seekStyle": "waveform"
+    },
+    {
+      "id": "player-previous",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 6,
+        "y": 30,
+        "w": 6,
+        "h": 6
+      },
+      "iconSize": 26
+    },
+    {
+      "id": "player-toggle",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 12,
+        "y": 30,
+        "w": 6,
+        "h": 6
+      },
+      "iconSize": 44
+    },
+    {
+      "id": "player-next",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 18,
+        "y": 30,
+        "w": 6,
+        "h": 6
+      },
+      "iconSize": 26
+    },
+    {
+      "id": "player-lyrics",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 2,
+        "y": 36,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "player-output",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 12,
+        "y": 36,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "player-queue",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 22,
+        "y": 36,
+        "w": 6,
+        "h": 4
+      }
+    }
+  ]
+}

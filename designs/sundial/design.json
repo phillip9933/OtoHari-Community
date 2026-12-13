@@ -1,0 +1,17 @@
+{
+  "name": "Sundial",
+  "author": "OtoHari",
+  "description": "Stillwater’s minimal controls with the warm Linen theme.",
+  "tags": [
+    "Light",
+    "Minimal"
+  ],
+  "cover": "ember",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

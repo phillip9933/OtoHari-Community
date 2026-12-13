@@ -1,0 +1,16 @@
+{
+  "name": "Blue hour",
+  "author": "OtoHari",
+  "description": "A deep blue background with glacier blue controls.",
+  "tags": [
+    "Dark"
+  ],
+  "cover": "blue",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "format": "droppedneedle-player-layout",
+  "version": 3,
+  "sections": [
+    {
+      "id": "player-artwork",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 22
+      }
+    },
+    {
+      "id": "player-title",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 2,
+        "y": 23,
+        "w": 21,
+        "h": 3
+      },
+      "align": "start",
+      "textSize": "large"
+    },
+    {
+      "id": "player-artist",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 2,
+        "y": 26,
+        "w": 21,
+        "h": 2
+      },
+      "align": "start"
+    },
+    {
+      "id": "player-favorite",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 23,
+        "y": 23,
+        "w": 5,
+        "h": 5
+      }
+    },
+    {
+      "id": "player-timeline",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 2,
+        "y": 29,
+        "w": 26,
+        "h": 4
+      },
+      "seekStyle": "standard"
+    },
+    {
+      "id": "player-shuffle",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 0,
+        "y": 34,
+        "w": 6,
+        "h": 6
+      },
+      "iconSize": 18
+    },
+    {
+      "id": "player-previous",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 6,
+        "y": 34,
+        "w": 6,
+        "h": 6
+      },
+      "iconSize": 26
+    },
+    {
+      "id": "player-toggle",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 12,
+        "y": 34,
+        "w": 6,
+        "h": 6
+      },
+      "iconSize": 44
+    },
+    {
+      "id": "player-next",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 18,
+        "y": 34,
+        "w": 6,
+        "h": 6
+      },
+      "iconSize": 26
+    },
+    {
+      "id": "player-repeat",
+      "title": "",
+      "preview": true,
+      "grid": {
+        "x": 24,
+        "y": 34,
+        "w": 6,
+        "h": 6
+      },
+      "iconSize": 18
+    }
+  ]
+}

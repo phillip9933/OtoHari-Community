@@ -1,0 +1,17 @@
+{
+  "name": "Afterglow",
+  "author": "OtoHari",
+  "description": "Full-width artwork above left-aligned track details. Favorite a song beside its title.",
+  "tags": [
+    "Artwork",
+    "Minimal"
+  ],
+  "cover": "ember",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

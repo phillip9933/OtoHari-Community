@@ -1,0 +1,17 @@
+{
+  "name": "Side A",
+  "author": "OtoHari",
+  "description": "A compact header leaves space for the next tracks in the queue.",
+  "tags": [
+    "Queue",
+    "Compact"
+  ],
+  "cover": "amber",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

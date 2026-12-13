@@ -1,0 +1,17 @@
+{
+  "name": "Linen",
+  "author": "OtoHari",
+  "description": "Warm paper, serif titles and a clay accent.",
+  "tags": [
+    "Light",
+    "Serif"
+  ],
+  "cover": "amber",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}

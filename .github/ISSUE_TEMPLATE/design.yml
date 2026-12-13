@@ -1,0 +1,45 @@
+name: Submit a design or update
+description: Publish your player layout, theme or pack using your GitHub identity.
+title: "Design submission"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is public. Remove personal details before uploading. To revise a design, use the account that first submitted it. Maintainers check the account ID and review changes before publication.
+  - type: input
+    id: design
+    attributes:
+      label: Existing design ID
+      description: "Leave blank for a new design. For updates, use the identifier after the # in the gallery link."
+  - type: input
+    id: name
+    attributes:
+      label: Design name
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What makes this design different?
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files
+      description: Attach the exported layout JSON, theme JSON or both. For a text-only edit, write "unchanged". Do not attach screenshots of personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Changes
+      description: For updates, describe what changed.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Permission
+      options:
+        - label: I have permission to share this design and allow OtoHari to publish it for others to download and use.
+          required: true

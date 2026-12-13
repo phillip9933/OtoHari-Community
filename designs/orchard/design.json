@@ -1,0 +1,16 @@
+{
+  "name": "Orchard",
+  "author": "OtoHari",
+  "description": "Green highlights and soft shadows for a dark library.",
+  "tags": [
+    "Dark"
+  ],
+  "cover": "green",
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-12-13",
+      "notes": "First release."
+    }
+  ]
+}
