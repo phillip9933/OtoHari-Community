@@ -4,6 +4,12 @@
 
 Anyone can browse, bookmark and download designs without signing in. You need a GitHub account to like a design, submit one or publish an update.
 
+Choose **Standard**, **Cassette**, **Record** or **CD** to filter player layouts and design packs. Style follows the artwork on the selected device. A design with different styles on different screens can appear in several filters.
+
+## Suggest component artwork
+
+Use the [player artwork FAQ](https://phillip9933.github.io/OtoHari-Community/#/artwork) to open an editable request in the main OtoHari issue tracker. An idea is enough. If you offer artwork, include permission to use it and your preferred credit. Accepted components ship through an app release. Gallery submissions can use the components already in the app.
+
 ## Build a Now Playing layout on desktop
 
 Open the [Now Playing builder beta](https://phillip9933.github.io/OtoHari-Community/builder.html) or select **Customize layout** on a player layout or pack. Start with any of the ten built-in portrait presets or their ten Wide counterparts from OtoHari 1.8.0, a community layout, a blank canvas or a version 3 layout JSON file up to 64 KiB. Preview Pixel 9, iPhone 16 Pro, 4:3 and 16:10 tablets or a 16:9 TV. Try the seven app themes in the preview.

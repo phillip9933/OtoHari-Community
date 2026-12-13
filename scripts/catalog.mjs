@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, lstatSync } from 'node:fs';
+import { playerStyle } from '../site/styles.js';
 import { phone, targets } from '../site/variants.js';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -67,7 +68,7 @@ export function readCatalog(root = 'designs') {
           const data = parseFile(role, bytes);
           return {
             role,
-            ...(target ? { target } : {}),
+            ...(target ? { target, style: playerStyle(data).toLowerCase() } : {}),
             path: path + '/' + name,
             bytes: bytes.length,
             formatVersion: data.version,

@@ -1,3 +1,4 @@
+import { playerStyle, styles } from './styles.js';
 import {
   labels,
   targets,
@@ -329,6 +330,26 @@ $('#qr').onclick = () => {
   $('#qrFile').onclick = () => download();
   showTransfer($('.transfer'), layout, wide);
 };
+function groupPresets() {
+  const picker = $('#preset');
+  if (picker.dataset.device === target) return;
+  picker.dataset.device = target;
+  for (const group of picker.querySelectorAll('optgroup')) group.remove();
+  const groups = new Map(
+    styles.map((style) => {
+      const group = document.createElement('optgroup');
+      group.label = style;
+      return [style, group];
+    }),
+  );
+  for (const [key, item] of templates) {
+    if (!item.listed) continue;
+    const screen = resolve(item.variants, target) || first(item.variants);
+    const style = playerStyle(item.variants[screen]);
+    groups.get(style).append(new Option(item.name, key));
+  }
+  for (const group of groups.values()) if (group.childElementCount) picker.append(group);
+}
 $('#preset').onchange = (e) => {
   const key = e.target.value;
   if (key === 'blank') startLayout({ variants: {}, cover });
@@ -593,6 +614,7 @@ function choose(id) {
 }
 function render() {
   const sections = layout.sections;
+  groupPresets();
   renderVariants();
   device.classList.toggle('wide', wide);
   $('#portrait').setAttribute('aria-pressed', !wide);
@@ -741,7 +763,17 @@ function properties() {
       );
   } else if (key === 'artwork') {
     fields.push(
-      select('artworkStyle', 'Artwork', ['cover', 'cassette', 'turntable', 'cd|CD'], 'cover'),
+      select(
+        'artworkStyle',
+        'Artwork',
+        [
+          'cover|Standard',
+          'cassette',
+          s.artworkStyle === 'record' ? 'record|Record' : 'turntable|Record',
+          'cd|CD',
+        ],
+        'cover',
+      ),
       check('artworkBehind', 'Behind controls'),
     );
     if (s.artworkStyle && s.artworkStyle !== 'cover') {
@@ -761,7 +793,7 @@ function properties() {
         );
       if (s.artworkStyle === 'cd')
         fields.push(select('cdDesign', 'CD player', ['clear', 'portable'], 'clear'));
-      if (s.artworkStyle === 'turntable')
+      if (s.artworkStyle === 'turntable' || s.artworkStyle === 'record')
         fields.push(
           select('deckDesign', 'Turntable', ['classic', 'listening-room', 'halo'], 'classic'),
         );
@@ -1033,12 +1065,12 @@ async function start() {
           $('#theme').add(new Option(d.name + ' · pack v' + version.version, theme));
         }
         templates.set(key, {
+          listed: !d.archived && version === d.versions.at(-1),
           variants: data,
           cover: d.cover,
           name: d.name,
           theme,
         });
-        if (!d.archived && version === d.versions.at(-1)) $('#preset').add(new Option(d.name, key));
       }
     }
   } catch {

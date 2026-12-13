@@ -16,6 +16,22 @@ Use the exact target first, then the listed phone fallback in that revision, the
 
 Keep the 30 × 40 logical grid. Respect safe areas, square artwork, legible type and usable touch targets. On TV verify focus visibility, D-pad navigation and text at viewing distance. Verify byte size and SHA-256, then validate the JSON and grid before applying. Exercise both native importers with buttonColor, faderOpacity, artworkFinish and grouped controls. Report unsupported features and preserve the original data where possible.
 
+## Visual browser for the native rewrite
+
+Each layout asset in schema 2 can also carry a lowercase `style` for filtering before downloading. Theme assets omit it. Resolve the requested device first and then filter by the selected file’s style. For older catalogs without the field, keep entries visible under All until the style is known. For local saves derive it from the `player-artwork` section. Recompute the style when that section changes.
+
+| Artwork style | Catalog style | Picker label |
+| --- | --- | --- |
+| Cover, omitted style or missing artwork | `standard` | Standard |
+| `cassette` | `cassette` | Cassette |
+| `turntable` or `record` | `record` | Record |
+| `cd` | `cd` | CD |
+
+- Open **On device** first. Bundle presets and render previews locally from the same grid and sample music used for saved and downloaded layouts. Keep local changes per listener and device. A cold launch in airplane mode must support browsing, previewing, editing and applying.
+- Show **Layouts** and **Themes** separately. Use a responsive grid with a clear current selection, readable names and remote focus. Open a larger preview before Apply, protect the working draft and allow undo. For themes show a miniature library with real background, typography, accent and controls. Keep style filters specific to player layouts and packs.
+- **Community** can fetch the public [catalog](https://phillip9933.github.io/OtoHari-Community/catalog.json) without a sign-in. Use design ID, version and target to identify an asset. Group matching screens under one listing. Preview with local rendering, label fallbacks and offer a durable download. Keep transient metadata and thumbnail caches separate from saved files. Verify before committing a download. Refresh failures and interrupted imports must leave the current design and local library usable. Offer updates without replacing a local edit.
+- Check offline cold start, interrupted downloads, stale catalog entries, independent theme and layout changes, mixed-style variants, split-screen resizing and D-pad focus. The gallery’s saved bookmarks are local to that browser and independent of native downloads.
+
 ## Transport and fixtures
 
 Each layout download is a regular droppedneedle-player-layout version 3 file, up to 64 KiB. QR uses the same compact JSON in OTOHARI1: format. Neither carries a target. Clients importing a standalone file should ask for the destination or use the selected editor target. Schema 1 catalog clients migrating older entries can infer phone-landscape for landscape orientation and phone-portrait otherwise.

@@ -1424,3 +1424,71 @@ h2 {
     max-width: 366px;
   }
 }
+
+.style-bar:not([hidden]),
+#styles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.style-bar {
+  margin: -6px 0 22px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.style-bar a {
+  color: var(--mute);
+  text-decoration: none;
+}
+.style-bar a:hover {
+  color: var(--lime);
+}
+#styles button {
+  color: #d3d5d9;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-weight: 550;
+}
+#styles button[aria-pressed='true'] {
+  color: var(--lime);
+  border-color: #c8fb6c66;
+  background: #c8fb6c12;
+}
+#styles button:hover {
+  border-color: var(--lime);
+}
+#styles span {
+  opacity: 0.75;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.compatibility b {
+  color: #d3d5d9;
+  font-weight: 550;
+}
+.artwork-faq h3 {
+  margin-bottom: 4px;
+}
+#component {
+  appearance: auto;
+  padding: 6px;
+}
+@media (max-width: 700px) {
+  .style-bar {
+    margin: 4px 0 16px;
+    font-size: 13px;
+  }
+  #styles {
+    gap: 5px;
+  }
+  #styles button {
+    padding: 7px clamp(5px, 1.7vw, 9px);
+  }
+  #styles span {
+    display: none;
+  }
+}

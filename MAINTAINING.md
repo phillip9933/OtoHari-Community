@@ -19,6 +19,10 @@ The first set comes from OtoHari 1.8.0 at commit `a0e536e113cc53733c545d980a9ebf
 
 Keep published files immutable. For app changes, add a version to the existing design. Keep the picker order in `scripts/catalog.mjs` in sync. The original samples in `archive/` retain their download files, reactions, bookmarks and links through `archive.json`. Their IDs remain reserved.
 
+## Player styles and artwork requests
+
+The build derives `assets[].style` per layout from the actual artwork section using `site/styles.js`. The same rules group builder presets, including community packs. There is no style field to fill in on the submission form. New component art goes through the main app’s issue tracker via `#/artwork`. The link fills in the issue title and body. No artwork is embedded in layout files.
+
 ## Profiles, reports and device variants
 
 Creator links use `#/creator/<ownerId>` and group active designs by numeric GitHub account ID. The built-in collection uses `#/creator/otohari`. Private saves and archived samples never appear on profiles. Username changes appear when a listing is updated.

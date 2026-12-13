@@ -1,7 +1,16 @@
 import { labels as devices, targets, first, resolve, isWide } from './variants.js';
 import { preview, icon, escape } from './preview.js';
 const $ = (s) => document.querySelector(s);
-import { repo, creatorPath, profile, reportLink } from './community.js';
+import { styles, playerStyle, styleTargets } from './styles.js';
+import {
+  repo,
+  creatorPath,
+  profile,
+  reportLink,
+  appIssues,
+  components,
+  artworkRequest,
+} from './community.js';
 import { showTransfer } from './transfer.js';
 const mySubmissions = repo + '/issues?q=is%3Aissue%20author%3A%40me';
 const dialog = $('dialog'),
@@ -13,6 +22,7 @@ let catalog,
   previews,
   archived = [],
   kind = 'layout',
+  style = 'all',
   savedOnly = false,
   saved = new Set();
 try {
@@ -53,24 +63,60 @@ function view(d, v = latest(d), requested) {
   return { html, caption, source, target, layouts };
 }
 function card(d, requested) {
-  const { html, caption } = view(d, latest(d), requested);
-  return html + (caption ? '<span class="compatibility">' + caption + '</span>' : '');
+  const { html, caption, layouts, source } = view(d, latest(d), requested);
+  return (
+    html +
+    (caption
+      ? '<span class="compatibility"><b>' +
+        playerStyle(layouts[source]) +
+        '</b> · ' +
+        caption +
+        '</span>'
+      : '')
+  );
+}
+for (const key of ['all', ...styles]) {
+  const button = document.createElement('button');
+  button.dataset.style = key;
+  button.textContent = key === 'all' ? 'All' : key;
+  if (key === 'all') button.setAttribute('aria-label', 'All styles');
+  button.append(document.createElement('span'));
+  button.onclick = () => {
+    style = key;
+    render();
+  };
+  $('#styles').append(button);
 }
 function render() {
   const orientation = $('#layoutFilter').value;
   $('#exactLabel').hidden = orientation === 'all';
   $('.orientation-filter').hidden = kind === 'theme';
-  const q = $('input').value.toLowerCase().trim(),
+  $('.style-bar').hidden = kind === 'theme';
+  const q = $('.search input').value.toLowerCase().trim(),
     sort = $('.sort select').value;
-  const rows = (savedOnly ? [...catalog.designs, ...archived] : catalog.designs).filter(
-    (d) =>
-      d.kind === kind &&
-      (kind === 'theme' ||
-        orientation === 'all' ||
-        resolve(previews[d.id][latest(d).version].layouts, orientation, $('#exact').checked)) &&
-      (!savedOnly || saved.has(d.id)) &&
-      [d.name, d.author, ...d.tags].join(' ').toLowerCase().includes(q),
-  );
+  const counts = { all: 0, ...Object.fromEntries(styles.map((key) => [key, 0])) };
+  const selected = new Map();
+  const rows = (savedOnly ? [...catalog.designs, ...archived] : catalog.designs).filter((d) => {
+    if (d.kind !== kind || (savedOnly && !saved.has(d.id))) return false;
+    const textMatch = [d.name, d.author, ...d.tags].join(' ').toLowerCase().includes(q);
+    if (kind === 'theme') return textMatch;
+    const layouts = previews[d.id][latest(d).version].layouts;
+    const matches = styleTargets(layouts, orientation, $('#exact').checked);
+    if (!textMatch)
+      for (const key of matches.keys()) if (!key.toLowerCase().includes(q)) matches.delete(key);
+    if (!matches.size) return false;
+    counts.all++;
+    for (const key of matches.keys()) counts[key]++;
+    const chosen = style === 'all' ? matches.values().next().value : matches.get(style);
+    if (!chosen) return false;
+    selected.set(d.id, orientation === 'all' && chosen === first(layouts) ? 'all' : chosen);
+    return true;
+  });
+  for (const button of $('#styles').children) {
+    const key = button.dataset.style;
+    button.setAttribute('aria-pressed', style === key);
+    button.firstElementChild.textContent = counts[key];
+  }
   rows.sort((a, b) =>
     sort === 'name'
       ? a.name.localeCompare(b.name)
@@ -80,19 +126,21 @@ function render() {
   );
   $('#status').textContent = rows.length
     ? ''
-    : q
-      ? 'No designs match your search.'
-      : savedOnly
-        ? 'No saved designs in this category. Use the bookmark to save one.'
-        : kind === 'pack'
-          ? 'No packs in this view. Submit a layout and a theme together to share a pack.'
-          : $('#exact').checked && orientation !== 'all'
-            ? 'No dedicated layouts here yet. Uncheck Dedicated only to see compatible phone layouts.'
-            : 'No designs in this view. Try another device.';
+    : kind !== 'theme' && counts.all
+      ? 'No ' + style + ' designs match these filters. Choose All to see the other styles.'
+      : q
+        ? 'No designs match your search.'
+        : savedOnly
+          ? 'No saved designs in this category. Use the bookmark to save one.'
+          : kind === 'pack'
+            ? 'No packs in this view. Submit a layout and a theme together to share a pack.'
+            : $('#exact').checked && orientation !== 'all'
+              ? 'No dedicated layouts here yet. Uncheck Dedicated only to see compatible phone layouts.'
+              : 'No designs in this view. Try another device.';
   gallery.innerHTML = rows
     .map(
       (d) => `<article>
-    <button class="open" data-open="${d.id}">${card(d, orientation)}
+    <button class="open" data-open="${d.id}" data-device="${selected.get(d.id) || 'all'}">${card(d, selected.get(d.id))}
     <span class="cardTitle">${escape(d.name)}</span></button>
     <button class="save" aria-label="Save ${escape(d.name)}" data-save="${d.id}" aria-pressed="${saved.has(d.id)}">${icon('bookmark')}</button>
     <div class="by"><span>${byline(d)}</span>${numbers(d)}</div>
@@ -205,7 +253,7 @@ function detail(d, v = latest(d), requested) {
     .join('');
   const liked = d.issue ? link(repo + '/issues/' + d.issue, icon('heart') + 'Like on GitHub') : '';
   show(`<div class="detail">${html}
-  <div class="info"><small>${labels[d.kind]} · ${byline(d)}</small>
+  <div class="info"><small>${labels[d.kind]}${source ? ' · ' + playerStyle(layouts[source]) : ''} · ${byline(d)}</small>
   <h2 id="heading">${escape(d.name)}</h2>${numbers(d)}<p>${escape(d.description)}</p>
   <small>${d.tags.map(escape).join(' · ')}</small>
   ${picker}<label>Version <select id="versions">${[...d.versions]
@@ -263,9 +311,32 @@ function detail(d, v = latest(d), requested) {
   if ($('#sendPhone')) $('#sendPhone').onclick = () => transfer(d, v, target);
   $('#instructions').onclick = () => help(d, v, target);
 }
+function artworkFAQ() {
+  show(`<div class="info artwork-faq">
+    <small>Player artwork FAQ</small>
+    <h2 id="heading">Request a new style</h2>
+    <h3>Can I add my own component artwork?</h3>
+    <p>Gallery layouts arrange the components already in OtoHari. A new cassette shell, turntable, CD player or control design needs to be built into the app. You can suggest an idea without drawing it first.</p>
+    <h3>Can I contribute a design?</h3>
+    <p>Yes. Attach a mockup you have permission to share, or link to a reference. For artwork you’re offering to OtoHari, include the creator, credit and permission to adapt and distribute it. GitHub issues are public.</p>
+    <h3>When will it be available?</h3>
+    <p>The OtoHari team reviews requests in the main app repository. Accepted artwork becomes available after implementation, testing and an app release. There’s no guaranteed release date.</p>
+    <label>Component <select id="component">${components.map((name) => '<option>' + name + '</option>').join('')}</select></label>
+    <div class="actions">
+      <a class="button primary" id="requestArt" target="_blank" rel="noopener noreferrer">Open OtoHari issue template ↗</a>
+      ${link(appIssues + '?q=is%3Aissue+%22Player+artwork%22+in%3Atitle', 'Browse requests ↗')}
+    </div>
+    <small>Review the template and replace the prompts on GitHub before submitting.</small>
+  </div>`);
+  const select = $('#component');
+  if (styles.includes(style)) select.value = style === 'Standard' ? 'Cover artwork' : style;
+  select.onchange = () => ($('#requestArt').href = artworkRequest(select.value));
+  select.onchange();
+}
 function help(d, v, target) {
   show(`<div class="info"><h2 id="heading">How it works</h2>
   <p>Anyone can browse, bookmark and download designs without signing in.</p>
+  <h3>Player styles</h3><p>Filter layouts and packs by Standard, Cassette, Record or CD. The style follows the artwork on the selected device. To suggest a new component design, see the <a href="#/artwork">player artwork FAQ</a>.</p>
   <h3>Device compatibility</h3><p>Choose a device to see dedicated variants and compatible phone layouts. Tablets can use the matching phone orientation. TV can use phone landscape. Select Dedicated only to hide scaled previews. Automatic device switching is planned for the native rewrite.</p>
   <h3>Player layouts</h3><p>Use Send to phone for a QR code or download the layout JSON. In Now Playing, open More actions → Edit player layout. Select Portrait or Wide, then Layout library → Import → Photograph QR code or Choose layout file. Review the layout, choose Load into editor, then Apply layout.</p>
   <h3>App themes</h3><p>Choose Copy theme JSON, or open the downloaded file as text and copy it. In Settings → Appearance &amp; layout → Themes → Edit or share theme, paste it and choose Apply theme.</p>
@@ -284,6 +355,7 @@ function submit() {
       ${link(submission(), 'Submit on GitHub ↗', true)}
       ${link(mySubmissions, 'My submissions ↗')}
     </div>
+    <p>Have an idea for new component artwork? <a href="#/artwork">Request a player style in OtoHari</a>.</p>
     <h3>Updating a design</h3>
     <p>Edit pending requests in <strong>My submissions</strong>. For a published design, open its gallery page and choose <strong>Submit an edit or new version</strong> with the same GitHub account. We review changes before publishing them.</p>
     </div>`);
@@ -314,6 +386,7 @@ function account() {
 function route() {
   const creator = /^#\/creator\/(otohari|[1-9]\d*)$/.exec(location.hash);
   if (creator) return creatorPage(creator[1]);
+  if (location.hash === '#/artwork') return artworkFAQ();
   if (location.hash === '#/submissions') return account();
   if (!location.hash) {
     dialog.close();
@@ -367,7 +440,10 @@ async function load() {
     });
   $('#saved').onclick = (e) => {
     savedOnly = !savedOnly;
-    if (savedOnly) $('#layoutFilter').value = 'all';
+    if (savedOnly) {
+      $('#layoutFilter').value = 'all';
+      style = 'all';
+    }
     e.currentTarget.setAttribute('aria-pressed', savedOnly);
     render();
   };
@@ -387,7 +463,7 @@ async function load() {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.open) {
-      const key = $('#layoutFilter').value;
+      const key = b.dataset.device;
       const design = [...catalog.designs, ...archived].find((d) => d.id === b.dataset.open);
       location.hash =
         design.id +
