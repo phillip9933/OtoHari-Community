@@ -22,7 +22,14 @@ function answer(body, label) {
       .replace(/^_No response_$/, '') || ''
   );
 }
-export function prepare(values) {
+function fetchIssue(number) {
+  return JSON.parse(
+    execFileSync(process.env.GH_BIN || 'gh', ['api', 'repos/' + repo + '/issues/' + number], {
+      encoding: 'utf8',
+    }),
+  );
+}
+export function prepare(values, getIssue = fetchIssue) {
   const { id, issue: number } = values;
   assert(/^[a-z0-9][a-z0-9-]{0,48}$/.test(id), 'Supply --id with a short lowercase slug');
   const current = readCatalog().find((d) => d.id === id);
@@ -30,11 +37,7 @@ export function prepare(values) {
     body = '';
   if (number) {
     assert(/^[1-9]\d*$/.test(number));
-    issue = JSON.parse(
-      execFileSync(process.env.GH_BIN || 'gh', ['api', 'repos/' + repo + '/issues/' + number], {
-        encoding: 'utf8',
-      }),
-    );
+    issue = getIssue(number);
     assert(!issue.pull_request && issue.user.type === 'User');
     body = issue.body.replaceAll('\r', '');
     assert(answer(body, 'Existing design ID') === (current ? id : ''), 'Design ID mismatch');
@@ -52,7 +55,7 @@ export function prepare(values) {
     cover: values.cover || current?.cover || 'blue',
     tags: values.tags ? values.tags.split(',') : current?.tags || [],
     versions: [
-      ...(current?.versions || []),
+      ...(current?.versions || []).map(({ version, date, notes }) => ({ version, date, notes })),
       {
         version,
         date: new Date().toISOString().slice(0, 10),

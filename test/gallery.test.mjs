@@ -8,7 +8,10 @@ import {
   validateMetadata,
 } from '../scripts/validate.mjs';
 import { verifyAsset } from '../scripts/github.mjs';
-import { checkOwner } from '../scripts/review.mjs';
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { prepare, checkOwner } from '../scripts/review.mjs';
 const designs = readCatalog();
 const layout = designs.find((d) => d.kind === 'layout').versions[0].assets[0].data;
 const theme = designs.find((d) => d.kind === 'theme').versions[0].assets[0].data;
@@ -52,12 +55,54 @@ test('a revision needs the original numeric account ID', () => {
 });
 test('versions cannot skip numbers and release files cannot be silently replaced', () => {
   const { id, kind, ...meta } = designs[0];
-  assert.throws(() =>
-    validateMetadata({ ...meta, versions: [{ ...meta.versions[0], version: 2 }] }),
-  );
+  const { assets, ...first } = meta.versions[0];
+  assert.throws(() => validateMetadata({ ...meta, versions: [{ ...first, version: 2 }] }));
   const asset = meta.versions[0].assets[0];
   assert.throws(() =>
     verifyAsset({ state: 'uploaded', size: asset.bytes, digest: 'sha256:other' }, asset),
   );
   verifyAsset({ state: 'uploaded', size: asset.bytes, digest: 'sha256:' + asset.sha256 }, asset);
+});
+test('a creator can rename a pack and replace only its theme in v2', () => {
+  const cwd = process.cwd();
+  const temp = mkdtempSync(join(tmpdir(), 'gallery-'));
+  const fixture = (number) => ({
+    user: { id: 42, type: 'User', login: 'creator' },
+    body: [
+      '### Existing design ID',
+      number === '1' ? '_No response_' : 'glass',
+      '### Design name',
+      number === '1' ? 'Glass' : 'Sea glass',
+      '### Description',
+      'My pack',
+      '### Changes',
+      'New palette',
+      '### Permission',
+      '- [x] I have permission to share this design.',
+    ].join('\n\n'),
+  });
+  try {
+    process.chdir(temp);
+    mkdirSync('designs');
+    const path = (id, role) => join(cwd, 'designs', id, 'v1', role + '.json');
+    prepare(
+      {
+        issue: '1',
+        id: 'glass',
+        layout: path('afterglow', 'layout'),
+        theme: path('linen', 'theme'),
+      },
+      fixture,
+    );
+    prepare({ issue: '2', id: 'glass', theme: path('orchard', 'theme') }, fixture);
+    const [current] = readCatalog();
+    assert.equal(current.name, 'Sea glass');
+    assert.equal(current.ownerId, 42);
+    const [v1, v2] = current.versions;
+    assert.equal(v1.assets[0].sha256, v2.assets[0].sha256);
+    assert.notEqual(v1.assets[1].sha256, v2.assets[1].sha256);
+  } finally {
+    process.chdir(cwd);
+    rmSync(temp, { force: true, recursive: true });
+  }
 });
