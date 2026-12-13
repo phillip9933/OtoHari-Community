@@ -12,19 +12,19 @@ import { createHash } from 'node:crypto';
 const designs = readCatalog();
 test('all portrait and wide presets encode as OtoHari QR payloads', async () => {
   for (const d of designs.filter((d) => !d.ownerId && d.kind === 'layout')) {
-    const layout = d.versions[0].assets[0].data;
-    const payload = await qrPayload(layout);
-    assert.match(payload, /^OTOHARI1:[a-zA-Z0-9_-]+$/);
-    assert(payload.length <= 1200);
-    assert.deepEqual(
-      JSON.parse(inflateRawSync(Buffer.from(payload.slice(9), 'base64url'))),
-      layout,
-    );
-    const cells = qr(payload, 'raw', { border: 4, ecc: 'high' });
-    assert(cells.length > 20 && cells.every((row) => row.length === cells.length));
-    if (d.orientation === 'landscape') {
-      assert(layout.sections.some((s) => s.id === 'player-queue-panel'));
-      assert(designs.some((other) => other.id + '-wide' === d.id));
+    for (const { data: layout, target } of d.versions[0].assets) {
+      const payload = await qrPayload(layout);
+      assert.match(payload, /^OTOHARI1:[a-zA-Z0-9_-]+$/);
+      assert(payload.length <= 1200);
+      assert.deepEqual(
+        JSON.parse(inflateRawSync(Buffer.from(payload.slice(9), 'base64url'))),
+        layout,
+      );
+      const cells = qr(payload, 'raw', { border: 4, ecc: 'high' });
+      assert(cells.length > 20 && cells.every((row) => row.length === cells.length));
+      if (target === 'phone-landscape') {
+        assert(layout.sections.some((s) => s.id === 'player-queue-panel'));
+      }
     }
   }
 });

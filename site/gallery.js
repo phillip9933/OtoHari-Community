@@ -1,3 +1,4 @@
+import { labels as devices, targets, first, resolve, isWide } from './variants.js';
 import { preview, icon, escape } from './preview.js';
 const $ = (s) => document.querySelector(s);
 import { repo, creatorPath, profile, reportLink } from './community.js';
@@ -29,8 +30,35 @@ function numbers(d) {
     '</span></span>'
   );
 }
+for (const key of targets) $('#layoutFilter').add(new Option(devices[key], key));
+function view(d, v = latest(d), requested) {
+  const { theme, layouts } = previews[d.id][v.version];
+  if (!layouts) return { html: preview(d.cover, { theme }), caption: '' };
+  const target = resolve(layouts, requested) ? requested : first(layouts);
+  const source = resolve(layouts, target);
+  const html = preview(d.cover, {
+    theme: theme || previews.dark?.[1].theme,
+    layout: layouts[source],
+    target,
+    wide: isWide(target),
+  });
+  const caption =
+    source !== target
+      ? 'Using ' + devices[source]
+      : requested && requested !== 'all'
+        ? 'Dedicated · ' + devices[target]
+        : Object.keys(layouts)
+            .map((key) => devices[key])
+            .join(' · ');
+  return { html, caption, source, target, layouts };
+}
+function card(d, requested) {
+  const { html, caption } = view(d, latest(d), requested);
+  return html + (caption ? '<span class="compatibility">' + caption + '</span>' : '');
+}
 function render() {
   const orientation = $('#layoutFilter').value;
+  $('#exactLabel').hidden = orientation === 'all';
   $('.orientation-filter').hidden = kind === 'theme';
   const q = $('input').value.toLowerCase().trim(),
     sort = $('.sort select').value;
@@ -39,7 +67,7 @@ function render() {
       d.kind === kind &&
       (kind === 'theme' ||
         orientation === 'all' ||
-        (d.orientation || 'portrait') === orientation) &&
+        resolve(previews[d.id][latest(d).version].layouts, orientation, $('#exact').checked)) &&
       (!savedOnly || saved.has(d.id)) &&
       [d.name, d.author, ...d.tags].join(' ').toLowerCase().includes(q),
   );
@@ -58,11 +86,13 @@ function render() {
         ? 'No saved designs in this category. Use the bookmark to save one.'
         : kind === 'pack'
           ? 'No packs in this view. Submit a layout and a theme together to share a pack.'
-          : 'No designs in this view. Try another orientation.';
+          : $('#exact').checked && orientation !== 'all'
+            ? 'No dedicated layouts here yet. Uncheck Dedicated only to see compatible phone layouts.'
+            : 'No designs in this view. Try another device.';
   gallery.innerHTML = rows
     .map(
       (d) => `<article>
-    <button class="open" data-open="${d.id}">${preview(d.cover, previews[d.id][latest(d).version])}
+    <button class="open" data-open="${d.id}">${card(d, orientation)}
     <span class="cardTitle">${escape(d.name)}</span></button>
     <button class="save" aria-label="Save ${escape(d.name)}" data-save="${d.id}" aria-pressed="${saved.has(d.id)}">${icon('bookmark')}</button>
     <div class="by"><span>${byline(d)}</span>${numbers(d)}</div>
@@ -86,13 +116,13 @@ function link(url, text, primary = false) {
     '</a>'
   );
 }
-function submission(d) {
+function submission(d, source) {
   const url = new URL(repo + '/issues/new');
   url.searchParams.set('template', 'design.yml');
   if (d) {
     url.searchParams.set('title', 'Update ' + d.name + ' to v' + (latest(d).version + 1));
     url.searchParams.set('design', d.id);
-    url.searchParams.set('orientation', d.orientation === 'landscape' ? 'Landscape' : 'Portrait');
+    if (source) url.searchParams.set('target', source);
     url.searchParams.set('name', d.name);
     url.searchParams.set('description', d.description);
   }
@@ -121,7 +151,7 @@ function creatorPage(key) {
    .map((kind) => {
      const rows = entries.filter((d) => d.kind === kind);
      if (!rows.length) return '';
-     return `<h3>${{ layout: 'Player layouts', pack: 'Design packs', theme: 'App themes' }[kind]}</h3><div class="profile-grid">${rows.map((d) => `<a class="listing" href="#${d.id}">${preview(d.cover, previews[d.id][latest(d).version])}<b>${escape(d.name)}</b><small>${d.orientation === 'landscape' ? 'Landscape · ' : ''}v${latest(d).version}</small>${numbers(d)}</a>`).join('')}</div>`;
+     return `<h3>${{ layout: 'Player layouts', pack: 'Design packs', theme: 'App themes' }[kind]}</h3><div class="profile-grid">${rows.map((d) => `<a class="listing" href="#${d.id}">${card(d)}<b>${escape(d.name)}</b><small>v${latest(d).version}</small>${numbers(d)}</a>`).join('')}</div>`;
    })
    .join('')}</div>`);
   $('#copyProfile').onclick = copyLink;
@@ -134,40 +164,51 @@ async function copyLink(e) {
     e.target.textContent = location.href;
   }
 }
-function report(d, v) {
+function report(d, v, target) {
   show(`<div class="info"><h2 id="heading">Report a design</h2>
  <p><strong>${escape(d.name)} · v${v.version}</strong></p>
  <p>Tell the gallery maintainers about a broken file, inaccurate listing, permission concern or inappropriate content. Your report and GitHub username will be public. Leave out personal information.</p>
  <p>GitHub will open a form with the link to this version. You can review it before submitting.</p>
- <div class="actions">${link(reportLink(d, v), 'Open report form ↗', true)}<button id="back" class="button">Back to design</button></div></div>`);
-  $('#back').onclick = () => detail(d, v);
+ <div class="actions">${link(reportLink(d, v, target), 'Open report form ↗', true)}<button id="back" class="button">Back to design</button></div></div>`);
+  $('#back').onclick = () => detail(d, v, target);
 }
-function transfer(d, v) {
-  const wide = d.orientation === 'landscape';
-  const asset = v.assets.find((a) => a.role === 'layout');
+function transfer(d, v, target) {
+  const { source, layouts } = view(d, v, target);
+  const asset = v.assets.find((a) => a.target === source);
   show(`<div class="info"><h2 id="heading">Send to phone</h2>
- <p>${escape(d.name)} · v${v.version} · ${wide ? 'Landscape' : 'Portrait'}</p>
+ <p>${escape(d.name)} · v${v.version} · ${devices[source]}</p>
  <div class="transfer"></div>
  ${d.kind === 'pack' ? '<p>Transfer the pack’s theme separately using Copy theme JSON.</p>' : ''}
  <div class="actions"><a class="button" href="${escape(asset.url)}" download="${asset.name}">Download layout</a>
  <button class="button" id="back">Back to design</button></div></div>`);
-  $('#back').onclick = () => detail(d, v);
-  showTransfer($('.transfer'), previews[d.id][v.version].layout, wide);
+  $('#back').onclick = () => detail(d, v, target);
+  showTransfer($('.transfer'), layouts[source], isWide(source));
 }
 
-function detail(d, v = latest(d)) {
+function detail(d, v = latest(d), requested) {
+  const { html, target, source, layouts, caption } = view(
+    d,
+    v,
+    requested || first(previews[d.id][v.version].layouts || {}),
+  );
+  const picker = target
+    ? `<label>Preview <select id="deviceTarget">${targets.map((key) => '<option value="' + key + '" ' + (key === target ? 'selected' : '') + (resolve(layouts, key) ? '' : ' disabled') + '>' + devices[key] + '</option>').join('')}</select></label>
+    <small class="source">${caption}${source !== target ? ' · Scaled preview. Download and QR use the original phone layout.' : ''}</small>`
+    : '';
+
   const buttons = v.assets
+    .filter((a) => a.role === 'theme' || a.target === source)
     .map(
       (a) =>
-        `<a class="button primary" href="${escape(a.url)}" download="${a.name}">${icon('download')} Download ${a.role}</a>`,
+        `<a class="button primary" href="${escape(a.url)}" download="${a.name}">${icon('download')} Download ${a.target ? devices[source] : 'theme'}</a>`,
     )
     .join('');
   const liked = d.issue ? link(repo + '/issues/' + d.issue, icon('heart') + 'Like on GitHub') : '';
-  show(`<div class="detail">${preview(d.cover, previews[d.id][v.version])}
-  <div class="info"><small>${labels[d.kind]}${d.orientation === 'landscape' ? ' · Landscape' : ''} · ${byline(d)}</small>
+  show(`<div class="detail">${html}
+  <div class="info"><small>${labels[d.kind]} · ${byline(d)}</small>
   <h2 id="heading">${escape(d.name)}</h2>${numbers(d)}<p>${escape(d.description)}</p>
   <small>${d.tags.map(escape).join(' · ')}</small>
-  <label>Version <select id="versions">${[...d.versions]
+  ${picker}<label>Version <select id="versions">${[...d.versions]
     .reverse()
     .map(
       (r) =>
@@ -183,17 +224,25 @@ function detail(d, v = latest(d)) {
     )
     .join('')}</select></label>
   <small>${escape(v.notes)}</small>
-  <div class="actions">${d.kind === 'theme' ? '' : '<a class="button" href="builder.html?design=' + d.id + '&amp;v=' + v.version + '">Customize layout</a><button class="button" id="sendPhone">Send to phone</button>'}${buttons}${d.kind === 'layout' ? '' : '<button class="button" id="copyTheme">Copy theme JSON</button>'}${liked}<button class="button" id="copy">Copy link</button></div>
+  <div class="actions">${d.kind === 'theme' ? '' : '<a class="button" href="builder.html?design=' + d.id + '&amp;v=' + v.version + '&amp;target=' + target + '">Customize layout</a><button class="button" id="sendPhone">Send to phone</button>'}${buttons}${d.kind === 'layout' ? '' : '<button class="button" id="copyTheme">Copy theme JSON</button>'}${liked}<button class="button" id="copy">Copy link</button></div>
   ${liked ? '<small>React with a heart on the first post. Counts refresh periodically.</small>' : ''}
   <small>Illustrative preview with sample music. Appearance varies by device.</small>
   <div class="actions"><button id="instructions">How to import →</button><button id="report">Report a design</button></div>
-  ${d.ownerId ? '<p><a href="' + escape(submission(d)) + '" target="_blank" rel="noopener">Submit an edit or new version ↗</a></p>' : ''}
+  ${d.ownerId ? '<p><a href="' + escape(submission(d, source)) + '" target="_blank" rel="noopener">Submit an edit or new version ↗</a></p>' : ''}
   </div></div>`);
-  $('#versions').onchange = (e) => {
-    history.replaceState(null, '', '#' + d.id + '/v' + e.target.value);
-    detail(d, d.versions[Number(e.target.value) - 1]);
-    $('#versions').focus();
-  };
+  function select(version, key, focus) {
+    const device = view(d, version, key).target;
+    history.replaceState(
+      null,
+      '',
+      '#' + d.id + '/v' + version.version + (device ? '/' + device : ''),
+    );
+    detail(d, version, device);
+    $(focus).focus({ preventScroll: true });
+  }
+  $('#versions').onchange = (e) =>
+    select(d.versions[Number(e.target.value) - 1], target, '#versions');
+  if (target) $('#deviceTarget').onchange = (e) => select(v, e.target.value, '#deviceTarget');
   if ($('#copyTheme'))
     $('#copyTheme').onclick = async (e) => {
       const json = JSON.stringify(previews[d.id][v.version].theme);
@@ -210,13 +259,14 @@ function detail(d, v = latest(d)) {
       }
     };
   $('#copy').onclick = copyLink;
-  $('#report').onclick = () => report(d, v);
-  if ($('#sendPhone')) $('#sendPhone').onclick = () => transfer(d, v);
-  $('#instructions').onclick = () => help(d, v);
+  $('#report').onclick = () => report(d, v, target);
+  if ($('#sendPhone')) $('#sendPhone').onclick = () => transfer(d, v, target);
+  $('#instructions').onclick = () => help(d, v, target);
 }
-function help(d, v) {
+function help(d, v, target) {
   show(`<div class="info"><h2 id="heading">How it works</h2>
   <p>Anyone can browse, bookmark and download designs without signing in.</p>
+  <h3>Device compatibility</h3><p>Choose a device to see dedicated variants and compatible phone layouts. Tablets can use the matching phone orientation. TV can use phone landscape. Select Dedicated only to hide scaled previews. Automatic device switching is planned for the native rewrite.</p>
   <h3>Player layouts</h3><p>Use Send to phone for a QR code or download the layout JSON. In Now Playing, open More actions → Edit player layout. Select Portrait or Wide, then Layout library → Import → Photograph QR code or Choose layout file. Review the layout, choose Load into editor, then Apply layout.</p>
   <h3>App themes</h3><p>Choose Copy theme JSON, or open the downloaded file as text and copy it. In Settings → Appearance &amp; layout → Themes → Edit or share theme, paste it and choose Apply theme.</p>
   <p>Design packs include both files. You can use either one on its own. Save a copy of your current setup before replacing it.</p>
@@ -224,12 +274,12 @@ function help(d, v) {
   <h3>Creators and reports</h3><p>Select a creator’s name to see their published designs. To flag a problem, open the relevant version and choose Report a design. Reports go to a public GitHub issue for review.</p>
   <h3>Creator updates</h3><p>Use your GitHub account to submit designs. While a submission is under review, edit it in <a href="${mySubmissions}" target="_blank" rel="noopener">My submissions ↗</a>. Once published, choose <strong>Submit an edit or new version</strong> on the design page using the same account. We review every update.</p>
   ${d ? '<button class="primary" id="back">Back to design</button>' : ''}</div>`);
-  if (d) $('#back').onclick = () => detail(d, v);
+  if (d) $('#back').onclick = () => detail(d, v, target);
 }
 function submit() {
   show(`<div class="info"><h2 id="heading">Submit a design</h2>
     <p>Use your GitHub account to share a player layout, an app theme or both. Anyone can browse and download without signing in.</p>
-    <p>Attach your exported JSON files to the GitHub form. Your submission is public, so remove personal information first.</p>
+    <p>Use Export all variants in the builder to submit several screens together. Attach your exported JSON files to the GitHub form. Your submission is public, so remove personal information first.</p>
     <div class="actions">
       ${link(submission(), 'Submit on GitHub ↗', true)}
       ${link(mySubmissions, 'My submissions ↗')}
@@ -269,12 +319,16 @@ function route() {
     dialog.close();
     return;
   }
-  const match = /^#([a-z0-9-]+)(?:\/v([1-9]\d*))?$/.exec(location.hash);
+  const match = /^#([a-z0-9-]+)(?:\/v([1-9]\d*)(?:\/([a-z-]+))?)?$/.exec(location.hash);
   const design = [...catalog.designs, ...archived].find((d) => d.id === match?.[1]);
   const version =
     design &&
     (match[2] ? design.versions.find((v) => String(v.version) === match[2]) : latest(design));
-  if (version) detail(design, version);
+  if (
+    version &&
+    (!match[3] || resolve(previews[design.id][version.version].layouts || {}, match[3]))
+  )
+    detail(design, version, match[3]);
   else
     show(
       `<div class="info"><h2 id="heading">Design unavailable</h2><p>This design or version could not be found.</p>${design ? '<a href="#' + design.id + '">View latest version</a>' : ''}</div>`,
@@ -305,11 +359,6 @@ async function load() {
     archived = archive.designs;
     Object.assign(previews, archive.previews);
   } catch {}
-  for (const d of [...catalog.designs, ...archived])
-    for (const data of Object.values(previews[d.id])) {
-      data.wide = d.orientation === 'landscape';
-      if (data.layout && !data.theme) data.theme = previews.dark?.[1].theme;
-    }
   $('#timestamp').textContent =
     'Counts updated ' +
     new Date(catalog.updatedAt).toLocaleString(undefined, {
@@ -329,12 +378,20 @@ async function load() {
     for (const b of $('#tabs').children) b.setAttribute('aria-pressed', b === button);
     render();
   };
-  $('.search input').oninput = $('.sort select').onchange = $('#layoutFilter').onchange = render;
+  $('.search input').oninput =
+    $('.sort select').onchange =
+    $('#layoutFilter').onchange =
+    $('#exact').onchange =
+      render;
   gallery.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.open) {
-      location.hash = b.dataset.open;
+      const key = $('#layoutFilter').value;
+      const design = [...catalog.designs, ...archived].find((d) => d.id === b.dataset.open);
+      location.hash =
+        design.id +
+        (kind !== 'theme' && key !== 'all' ? '/v' + latest(design).version + '/' + key : '');
       return;
     }
     const id = b.dataset.save;

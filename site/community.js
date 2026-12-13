@@ -14,10 +14,10 @@ export function profile(designs, key) {
     downloads: entries.reduce((total, d) => total + (d.downloads || 0), 0),
   };
 }
-export function reportLink(design, version) {
+export function reportLink(design, version, target) {
   const url = new URL(repo + '/issues/new');
   url.searchParams.set('template', 'report.yml');
-  const revision = design.id + '/v' + version.version;
+  const revision = design.id + '/v' + version.version + (target ? '/' + target : '');
   url.searchParams.set('title', 'Report design · ' + revision);
   url.searchParams.set('listing', 'https://phillip9933.github.io/OtoHari-Community/#' + revision);
   return url.href;

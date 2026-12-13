@@ -66,13 +66,12 @@
             <i data-icon="pack"></i>Design packs
           </button>
         </div>
-        <label class="orientation-filter">
-          <select id="layoutFilter" aria-label="Layout orientation">
-            <option value="portrait">Portrait</option>
-            <option value="landscape">Landscape</option>
-            <option value="all">All orientations</option>
+        <div class="orientation-filter">
+          <select id="layoutFilter" aria-label="Device compatibility">
+            <option value="all">All devices</option>
           </select>
-        </label>
+          <label hidden id="exactLabel"><input type="checkbox" id="exact" /> Dedicated only</label>
+        </div>
         <label class="sort"
           ><i data-icon="sort"></i
           ><select aria-label="Sort designs">

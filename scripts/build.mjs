@@ -17,7 +17,8 @@ for (const d of all) {
   for (const version of d.versions) {
     const preview = {};
     for (const asset of version.assets) {
-      preview[asset.role] = asset.data;
+      if (asset.target) (preview.layouts ??= {})[asset.target] = asset.data;
+      else preview.theme = asset.data;
       if (mode === 'local') {
         mkdirSync('dist/files', { recursive: true });
         asset.url = 'files/' + asset.name;
@@ -29,7 +30,7 @@ for (const d of all) {
     previews[d.id][version.version] = preview;
   }
 }
-const catalog = { schemaVersion: 1, updatedAt: new Date().toISOString(), designs };
+const catalog = { schemaVersion: 2, updatedAt: new Date().toISOString(), designs };
 writeFileSync('dist/catalog.json', JSON.stringify(catalog, null, 2) + '\n');
 const entries = (rows) => Object.fromEntries(rows.map((d) => [d.id, previews[d.id]]));
 writeFileSync('dist/previews.json', JSON.stringify({ previews: entries(designs) }));

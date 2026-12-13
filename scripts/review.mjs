@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { parseFile, validateMetadata } from '../site/validate.js';
+import { format, parseBundle, targets, phone } from '../site/variants.js';
 import { repo, readCatalog } from './catalog.mjs';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
@@ -56,34 +57,27 @@ export function prepare(values, getIssue = fetchIssue) {
   const pasted = {};
   if (unchanged) {
     assert(
-      current && !values.layout && !values.theme,
+      current && !values.layout && !values.theme && !values.variants,
       'Use unchanged only for a metadata-only revision',
     );
   } else {
     // Only consume a complete JSON object. Attachments always need manual review.
     const json = submitted.match(/^`{3}(?:json)?\s*\n([\s\S]+?)\n`{3}$/i)?.[1] ?? submitted;
     if (json.startsWith('{')) {
-      const type = JSON.parse(json)?.format === 'droppedneedle-player-layout' ? 'layout' : 'theme';
+      const kind = JSON.parse(json)?.format;
+      const type =
+        kind === format ? 'variants' : kind === 'droppedneedle-player-layout' ? 'layout' : 'theme';
       assert(!values[type], 'Provide either pasted JSON or a reviewed file for ' + type);
       pasted[type] = Buffer.from(json);
-      parseFile(type, pasted[type]);
     } else
       assert(
-        values.layout || values.theme,
+        values.layout || values.theme || values.variants,
         'Supply the reviewed file(s), paste JSON in Files or specify unchanged for a text-only edit',
       );
   }
-  const orientation = (
-    values.orientation ||
-    answer(body, 'Layout orientation') ||
-    'portrait'
-  ).toLowerCase();
-  assert(['portrait', 'landscape'].includes(orientation), 'Use portrait or landscape');
   const version = (current?.versions.length ?? 0) + 1;
   const meta = {
-    ...(current?.orientation === 'landscape' || (!current && orientation === 'landscape')
-      ? { orientation: 'landscape' }
-      : {}),
+    ...(current?.orientation ? { orientation: current.orientation } : {}),
     name: values.name || answer(body, 'Design name'),
     author: issue.user.login,
     ownerId: issue.user.id,
@@ -104,18 +98,52 @@ export function prepare(values, getIssue = fetchIssue) {
   };
   validateMetadata(meta);
   const dir = 'designs/' + id;
-  const files = {};
-  for (const type of ['layout', 'theme']) {
-    const previous = dir + '/v' + (version - 1) + '/' + type + '.json';
-    const supplied = pasted[type] || (values[type] && readFileSync(values[type]));
-    if (current && supplied) assert(existsSync(previous), 'Cannot change design type');
-    const bytes = supplied || (existsSync(previous) && readFileSync(previous));
-    if (!bytes) continue;
-    parseFile(type, bytes);
-    files[type] = bytes;
+  const supplied = (key) => pasted[key] || (values[key] && readFileSync(values[key]));
+  const set = supplied('variants'),
+    single = supplied('layout');
+  assert(!(single && set), 'Supply either one layout or a variant file');
+  const previous = current?.versions.at(-1).assets || [];
+  const layouts = new Map(
+    previous.filter((a) => a.target).map((a) => [a.target, readFileSync(a.path)]),
+  );
+  const priorTheme = previous.find((a) => a.role === 'theme');
+  const theme = supplied('theme') || (priorTheme && readFileSync(priorTheme.path));
+  if (set) {
+    for (const [key, layout] of Object.entries(parseBundle(set)))
+      layouts.set(key, Buffer.from(JSON.stringify(layout)));
   }
-  assert(Object.keys(files).length, 'Provide --layout or --theme');
-  assert(!meta.orientation || files.layout, 'Landscape requires a layout');
+  if (single) {
+    const orientation = (
+      values.orientation ||
+      answer(body, 'Layout orientation') ||
+      'portrait'
+    ).toLowerCase();
+    assert(['portrait', 'landscape'].includes(orientation), 'Use portrait or landscape');
+    const target =
+      values.target ||
+      answer(body, 'Layout target') ||
+      (layouts.size === 1 && !values.orientation
+        ? layouts.keys().next().value
+        : phone(orientation === 'landscape'));
+    assert(targets.includes(target), 'Choose a layout target');
+    layouts.set(target, single);
+  }
+  if (current)
+    assert(
+      (current.kind !== 'theme') === Boolean(layouts.size) &&
+        (current.kind !== 'layout') === Boolean(theme),
+      'Cannot change design type',
+    );
+  const files = {};
+  for (const [key, bytes] of layouts) {
+    parseFile('layout', bytes);
+    files[key === phone(meta.orientation === 'landscape') ? 'layout' : 'layout-' + key] = bytes;
+  }
+  if (theme) {
+    parseFile('theme', theme);
+    files.theme = theme;
+  }
+  assert(Object.keys(files).length, 'Provide --layout, --variants or --theme');
   const versionDir = dir + '/v' + version;
   if (!current) mkdirSync(dir);
   mkdirSync(versionDir);
@@ -126,7 +154,7 @@ export function prepare(values, getIssue = fetchIssue) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const options = Object.fromEntries(
-    'id issue name description tags cover notes layout theme orientation'
+    'id issue name description tags cover notes layout theme orientation target variants'
       .split(' ')
       .map((k) => [k, { type: 'string' }]),
   );

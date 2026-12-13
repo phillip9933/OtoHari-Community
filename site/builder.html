@@ -36,6 +36,13 @@
           <option value="blank">Blank canvas</option>
         </select>
         <button id="projects" disabled><i data-icon="bookmark"></i>My layouts</button>
+        <section class="variants">
+          <h2>Device variants</h2>
+          <div id="variants"></div>
+          <p id="variantHint" class="hint"></p>
+          <button id="variantAction"></button>
+          <button id="bundle">Export all variants</button>
+        </section>
         <div class="row">
           <h2>Elements <span id="count"></span></h2>
           <button class="add" id="add"><i data-icon="plus"></i>Add</button>
@@ -61,9 +68,12 @@
           <button id="redo" aria-label="Redo" title="Redo (Ctrl or Cmd + Shift + Z)">
             <i data-icon="redo"></i>
           </button>
-          <select id="phone" aria-label="Preview phone">
+          <select id="phone" aria-label="Preview device">
             <option value="pixel">Pixel 9</option>
             <option value="iphone">iPhone 16 Pro</option>
+            <option value="tablet">Tablet 4:3</option>
+            <option value="tablet10">Tablet 16:10</option>
+            <option value="tv">TV 16:9</option>
           </select>
           <button id="grid" aria-pressed="false">Grid</button>
           <button id="preview" aria-pressed="false"><i data-icon="eye"></i>Preview</button>
@@ -87,7 +97,7 @@
           <h2>Sample music</h2>
           <div id="covers"></div>
           <p class="hint">
-            Sample artwork and colors appear only in the preview. Your phone uses its own music and
+            Sample artwork and colors appear only in the preview. Your device uses its own music and
             theme.
           </p>
         </section>

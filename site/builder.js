@@ -1,3 +1,16 @@
+import {
+  labels,
+  targets,
+  first,
+  phone,
+  isWide,
+  resolve,
+  format,
+  validateVariants,
+  parseBundle,
+  bundle,
+  maxBytes,
+} from './variants.js';
 import { repo } from './community.js';
 import { showTransfer } from './transfer.js';
 import { projects } from './projects.js';
@@ -17,6 +30,9 @@ const history = [],
   future = [];
 const templates = new Map(),
   themes = new Map();
+let target = phone(false),
+  variants = {},
+  model = 'pixel';
 let project = null,
   wide = false;
 let layout = blank(),
@@ -56,13 +72,13 @@ function persist() {
     localStorage.setItem(
       storageKey,
       JSON.stringify({
-        layout,
+        variants,
+        target,
         cover,
         project,
-        wide,
-        phone: $('#phone').value,
+        phone: model,
         theme: $('#theme').value,
-        revision: 2,
+        revision: 3,
       }),
     );
     $('#saveStatus').textContent = project
@@ -73,11 +89,15 @@ function persist() {
   }
 }
 function snapshot() {
-  return { layout, selected, cover, project, wide, theme: $('#theme').value };
+  return { layout, variants, target, model, selected, cover, project, theme: $('#theme').value };
 }
 function restore(state) {
-  wide = state.wide === true;
-  layout = state.layout;
+  variants = state.variants;
+  target = state.target;
+  wide = isWide(target);
+  model = deviceModel(target, state.model || model);
+  $('#phone').value = model;
+  layout = state.layout || variants[resolve(variants, target)] || blank();
   project = state.project || null;
   $('#theme').value = themes.has(state.theme) ? state.theme : 'dark';
   selected = state.selected;
@@ -91,7 +111,9 @@ function commit(
   sample = cover,
   ref = project,
   theme = $('#theme').value,
-  landscape = wide,
+  key = target,
+  group,
+  nextModel = model,
 ) {
   try {
     if (next.sections.length) encode(next);
@@ -104,7 +126,22 @@ function commit(
   if (history.length > 80) history.shift();
   future.length = 0;
   message('');
-  restore({ layout: next, selected: id, cover: sample, project: ref, theme, wide: landscape });
+  const layouts = group || { ...variants, [key]: next };
+  if (!group && !next.sections.length) {
+    delete layouts[key];
+    next = layouts[resolve(layouts, key)] || next;
+    id = selection(next);
+  }
+  restore({
+    layout: next,
+    variants: layouts,
+    target: key,
+    model: nextModel,
+    selected: id,
+    cover: sample,
+    project: ref,
+    theme,
+  });
   return true;
 }
 function travel(from, to) {
@@ -125,9 +162,14 @@ function patch(changes) {
     sections: layout.sections.map((s) => (s.id === selected ? { ...s, ...changes } : s)),
   });
 }
-function loadLayout(data, sample, ref = null, theme, landscape = wide) {
-  const id = data.sections.find((s) => s.id === 'player-title')?.id || data.sections[0]?.id || '';
-  commit(data, id, sample, ref, theme, landscape);
+function startLayout(data, key = target, ref = null) {
+  const group = data.variants;
+  if (!resolve(group, key)) key = first(group) || key;
+  const next = group[resolve(group, key)] || blank();
+  commit(next, selection(next), data.cover, ref, data.theme, key, group);
+}
+function selection(data) {
+  return data.sections.find((s) => s.id === 'player-title')?.id || data.sections[0]?.id || '';
 }
 function remove() {
   const sections = layout.sections.filter((s) => s.id !== selected);
@@ -191,40 +233,108 @@ function togglePreview() {
   render();
 }
 $('#preview').onclick = togglePreview;
-function orient(next) {
-  if (next === wide || drag) return;
-  // A pristine built-in can switch to its native companion. Preserve custom grids verbatim.
-  const stock =
-    !project &&
-    [...templates.values()].find(
-      (t) => t.builtIn && t.wide === wide && JSON.stringify(t.layout) === JSON.stringify(layout),
-    );
-  const target = stock && (next ? stock.id + '-wide' : stock.id.replace(/-wide$/, ''));
-  const pair =
-    target &&
-    [...templates.values()].findLast((t) => t.id === target && t.builtIn && t.wide === next);
-  if (pair) loadLayout(pair.layout, cover, null, $('#theme').value, next);
-  else if (
-    commit(layout, selected, cover, project, $('#theme').value, next) &&
-    layout.sections.length
-  )
-    message('Kept your grid. Choose a starting layout for a different arrangement.');
+function deviceModel(key, preferred) {
+  if (key === 'tv') return 'tv';
+  if (key.startsWith('tablet')) return preferred === 'tablet10' ? preferred : 'tablet';
+  return preferred === 'iphone' ? preferred : 'pixel';
+}
+function switchTarget(key, preferred = model) {
+  if (drag) return;
+  const next = variants[resolve(variants, key)] || blank();
+  restore({
+    ...snapshot(),
+    target: key,
+    model: preferred,
+    layout: next,
+    selected: key === target ? selected : selection(next),
+  });
+}
+function orient(landscape) {
+  if (model === 'tv') return;
+  switchTarget(
+    model.startsWith('tablet')
+      ? landscape
+        ? 'tablet-landscape'
+        : 'tablet-portrait'
+      : phone(landscape),
+  );
 }
 $('#landscape').onclick = () => orient(true);
 $('#portrait').onclick = () => orient(false);
+$('#phone').onchange = (e) => {
+  const next = e.target.value;
+  switchTarget(
+    next === 'tv'
+      ? 'tv'
+      : next.startsWith('tablet')
+        ? wide
+          ? 'tablet-landscape'
+          : 'tablet-portrait'
+        : phone(wide),
+    next,
+  );
+};
+$('#variants').onclick = (e) => {
+  const key = e.target.closest('button')?.dataset.target;
+  if (key) switchTarget(key);
+};
+$('#variantAction').onclick = () => {
+  if (!variants[target]) {
+    const copy = variants[resolve(variants, target) || first(variants)];
+    commit(copy, selection(copy));
+    return;
+  }
+  const group = { ...variants };
+  delete group[target];
+  startLayout({ variants: group, cover }, target, project);
+};
+function renderVariants() {
+  const keys = targets.filter((key) => variants[key]);
+  const source = resolve(variants, target);
+  $('#variants').innerHTML = keys
+    .map(
+      (key) =>
+        `<button data-target="${key}" aria-pressed="${target === key}">${labels[key]}</button>`,
+    )
+    .join('');
+  $('#variantHint').textContent =
+    (source === target
+      ? 'Editing ' + labels[target] + '.'
+      : source
+        ? 'Previewing ' +
+          labels[source] +
+          '. Editing creates a separate ' +
+          labels[target] +
+          ' variant.'
+        : 'Add an element to start ' + labels[target] + '.') +
+    (target === 'tv' ? ' Check text size and leave room for remote navigation.' : '');
+  const action = $('#variantAction');
+  action.disabled = !keys.length || (source === target && keys.length === 1);
+  action.textContent =
+    source === target
+      ? 'Remove variant'
+      : source
+        ? 'Add ' + labels[target]
+        : keys.length
+          ? 'Copy ' + labels[first(variants)]
+          : 'No variants yet';
+  $('#bundle').disabled = !keys.length;
+  $('#portrait').disabled = target === 'tv';
+  device.dataset.target = target;
+}
 $('#qr').onclick = () => {
   show(
     '<h2 id="modalHeading">Send to phone</h2><div class="transfer"></div><div class="actions"><button id="qrFile" class="button">Export JSON</button></div>',
   );
-  $('#qrFile').onclick = download;
+  $('#qrFile').onclick = () => download();
   showTransfer($('.transfer'), layout, wide);
 };
 $('#preset').onchange = (e) => {
   const key = e.target.value;
-  if (key === 'blank') loadLayout(blank(), cover);
+  if (key === 'blank') startLayout({ variants: {}, cover });
   else if (templates.has(key)) {
     const t = templates.get(key);
-    loadLayout(t.layout, t.cover, null, t.theme, t.wide);
+    startLayout(t);
   }
   e.target.value = '';
 };
@@ -236,39 +346,56 @@ $('#file').onchange = async (e) => {
   e.target.value = '';
   if (!file) return;
   try {
-    if (file.size > 65536) throw Error('Choose a layout up to 64 KiB.');
-    const data = parseFile('layout', new Uint8Array(await file.arrayBuffer()));
-    const known = [...templates.values()].find(
-      (t) => JSON.stringify(t.layout) === JSON.stringify(data),
-    );
-    loadLayout(
-      data,
-      cover,
-      null,
-      undefined,
-      known?.wide ?? (/-wide(?:-v[0-9]+-layout)?\.json$/i.test(file.name) || wide),
-    );
-    message('Imported layout. Undo to restore your last draft.');
+    if (file.size > maxBytes) throw Error('Choose a layout or variant file up to 336 KiB.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (JSON.parse(new TextDecoder().decode(bytes))?.format === format) {
+      startLayout({ variants: parseBundle(bytes), cover });
+      message('Imported variants. Undo to restore your last draft.');
+      return;
+    }
+    const data = parseFile('layout', bytes);
+    const key =
+      targets.find((k) => file.name.endsWith('-' + k + '.json')) ||
+      (/-wide\.json$/i.test(file.name) ? phone(true) : target);
+    show(`<h2 id="modalHeading">Import layout</h2>
+      <label>Device <select id="importTarget">${targets.map((k) => '<option value="' + k + '" ' + (key === k ? 'selected' : '') + '>' + labels[k] + '</option>').join('')}</select></label>
+      <p>Replace only this screen in the current project or start a new project with this file. Undo restores your draft.</p>
+      <div class="actions"><button class="primary" id="importOne">Add or replace variant</button><button class="button" id="importNew">Start new project</button></div>`);
+    for (const button of ['#importOne', '#importNew'])
+      $(button).onclick = () => {
+        const destination = $('#importTarget').value;
+        modal.close();
+        if (button === '#importNew')
+          startLayout({ variants: { [destination]: data }, cover }, destination);
+        else commit(data, selection(data), cover, project, $('#theme').value, destination);
+        message('Imported ' + labels[destination] + '. Undo to restore your last draft.');
+      };
   } catch (error) {
     message('Import failed. ' + error.message);
   }
 };
 function saveDialog() {
-  if (!layout.sections.length) return;
+  if (!first(variants)) return;
   show(`<h2 id="modalHeading">Save layout</h2>
     <label for="projectName">Layout name</label>
     <input id="projectName" maxlength="60" placeholder="My player" value="${escape(project?.name || '')}">
-    <p>Private to this browser. Export JSON to back up a copy or move it to another device.</p>
+    <p>Saves all device variants in this browser. Export all variants for a portable builder backup.</p>
     <div class="actions">
       <button class="primary" id="saveHere">${project ? 'Update saved layout' : 'Save in browser'}</button>
       ${project ? '<button class="button" id="duplicate">Save a copy</button>' : ''}
-      <button class="button" id="backup">Export JSON</button>
+      <button class="button" id="backup">Export all variants</button>
     </div><p role="alert"></p>`);
   const name = $('#projectName');
   function save(copy) {
     try {
       const saved = projects(localStorage).save(
-        { name: name.value, layout, cover, wide, theme: $('#theme').value },
+        {
+          name: name.value,
+          variants,
+          target: resolve(variants, target) ? target : first(variants),
+          cover,
+          theme: $('#theme').value,
+        },
         copy ? null : project,
       );
       project = reference(saved);
@@ -288,7 +415,7 @@ function saveDialog() {
   }
   $('#saveHere').onclick = () => save(false);
   if (project) $('#duplicate').onclick = () => save(true);
-  $('#backup').onclick = download;
+  $('#backup').onclick = exportAll;
   name.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.isComposing) save(false);
   };
@@ -306,7 +433,9 @@ function library() {
     ${(items || [])
       .map(
         (item, i) => `<div class="project">
-    <button data-open="${i}">${escape(item.name)}<small>${item.wide ? 'Landscape' : 'Portrait'} · ${new Date(item.updated).toLocaleString()} · Open</small></button>
+    <button data-open="${i}">${escape(item.name)}<small>${Object.keys(item.variants)
+      .map((k) => labels[k])
+      .join(' · ')} · ${new Date(item.updated).toLocaleString()} · Open</small></button>
     <button data-remove="${i}" aria-label="Delete ${escape(item.name)}">${icon('trash')}</button></div>`,
       )
       .join('')}
@@ -318,7 +447,7 @@ function library() {
         if (open !== undefined) {
           const item = projects(localStorage).get(items[open].id);
           modal.close();
-          loadLayout(item.layout, item.cover, reference(item), item.theme, item.wide === true);
+          startLayout(item, item.target, reference(item));
           message('Opened “' + item.name + '”. Undo to go back.');
         } else {
           const item = items[remove];
@@ -339,41 +468,45 @@ function library() {
 }
 $('#save').onclick = saveDialog;
 $('#projects').onclick = library;
-$('#phone').onchange = () => {
-  device.dataset.phone = $('#phone').value;
-  persist();
-};
 $('#theme').onchange = () => {
   persist();
   render();
 };
 
-function download() {
+function exportAll() {
+  download(true);
+}
+$('#bundle').onclick = exportAll;
+function download(all = false, key = resolve(variants, target)) {
   try {
-    const url = URL.createObjectURL(new Blob([encode(layout)], { type: 'application/json' }));
+    const url = URL.createObjectURL(
+      new Blob([all ? bundle(variants) : encode(variants[key])], { type: 'application/json' }),
+    );
     const a = document.createElement('a');
     a.href = url;
     const name = project?.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '');
-    a.download = 'otohari-' + (name || 'player-layout') + (wide ? '-wide' : '') + '.json';
+    a.download = 'otohari-' + (name || 'player-layout') + '-' + (all ? 'variants' : key) + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   } catch (error) {
     message(error.message);
   }
 }
-$('#export').onclick = download;
+$('#export').onclick = () => download();
 $('#share').onclick = () => {
-  show(
-    '<h2 id="modalHeading">Share your layout</h2><p>Copy your layout and paste it into Files on the GitHub form, or attach the exported JSON. Check custom text for personal information. Submissions are public and reviewed before publication.</p><div class="actions"><button class="primary" id="copyLayout">Copy layout</button><button class="button" id="saveFile">Export JSON</button><a id="submitLayout" target="_blank" rel="noopener">Open GitHub form ↗</a></div><p>Updating a published design? Use the edit link on its gallery page with the same GitHub account.</p>',
-  );
+  const keys = targets.filter((k) => variants[k]);
+  const multiple = keys.length > 1;
+  show(`<h2 id="modalHeading">Share your layout</h2><p>${keys.map((k) => labels[k]).join(' · ')}</p>
+    <p>Attach the exported JSON to Files on GitHub or paste the copied text. ${multiple ? 'The variants file is for the builder and gallery. Use Export JSON for a single player.' : 'Choose ' + labels[keys[0]] + ' in Layout target.'} Check custom text for personal information. Submissions are public and reviewed.</p>
+    <div class="actions"><button class="primary" id="copyLayout">Copy ${multiple ? 'variants' : 'layout'}</button><button class="button" id="saveFile">Export ${multiple ? 'all variants' : 'JSON'}</button><a id="submitLayout" target="_blank" rel="noopener">Open GitHub form ↗</a></div><p>Updating a published design? Use the edit link on its gallery page with the same GitHub account.</p>`);
   const form = $('#submitLayout');
   const url = new URL(repo + '/issues/new?template=design.yml');
-  url.searchParams.set('orientation', wide ? 'Landscape' : 'Portrait');
+  if (!multiple) url.searchParams.set('target', keys[0]);
   form.href = url.href;
-  $('#saveFile').onclick = download;
+  $('#saveFile').onclick = multiple ? exportAll : () => download(false, keys[0]);
   $('#copyLayout').onclick = async (e) => {
     try {
-      await navigator.clipboard.writeText(encode(layout));
+      await navigator.clipboard.writeText(multiple ? bundle(variants) : encode(variants[keys[0]]));
       e.target.textContent = 'Copied · paste in Files';
     } catch {
       e.target.textContent = 'Copy unavailable · use Export JSON';
@@ -460,12 +593,15 @@ function choose(id) {
 }
 function render() {
   const sections = layout.sections;
+  renderVariants();
   device.classList.toggle('wide', wide);
   $('#portrait').setAttribute('aria-pressed', !wide);
   $('#landscape').setAttribute('aria-pressed', wide);
   $('#qr').disabled = !sections.length;
   $('#count').textContent = sections.length;
-  $('#save').disabled = $('#export').disabled = $('#share').disabled = !sections.length;
+  $('#save').disabled = $('#share').disabled = !first(variants);
+  $('#export').disabled = !sections.length;
+  $('#export').title = 'Export current layout for OtoHari';
   $('#undo').disabled = !history.length;
   $('#redo').disabled = !future.length;
   if (!sections.length && preview) {
@@ -820,10 +956,12 @@ async function start() {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey));
     if (stored && covers.includes(stored.cover)) {
-      if (stored.layout.sections.length) encode(stored.layout);
-      else stored.layout = blank();
+      stored.target ??= phone(stored.wide);
+      if (!targets.includes(stored.target)) throw Error();
+      stored.variants ??= stored.layout.sections.length ? { [stored.target]: stored.layout } : {};
+      if (Object.keys(stored.variants).length) validateVariants(stored.variants);
       draft = stored;
-      if (stored.phone === 'iphone') $('#phone').value = 'iphone';
+      model = deviceModel(stored.target, stored.phone);
       if (stored.project) {
         try {
           const item = projects(localStorage).get(stored.project.id);
@@ -861,7 +999,8 @@ async function start() {
           draft &&
           !draft.revision &&
           Object.values(old.previews).some(
-            (v) => JSON.stringify(v[1].layout) === JSON.stringify(draft.layout),
+            (v) =>
+              JSON.stringify(v[1].layouts?.['phone-portrait']) === JSON.stringify(draft.layout),
           )
         )
           draft = null;
@@ -883,8 +1022,7 @@ async function start() {
       if (!query.has('v') && query.get('design') === d.id)
         query.set('v', d.versions.at(-1).version);
       for (const version of d.versions) {
-        const data = previews[d.id][version.version].layout;
-        encode(data);
+        const data = validateVariants(previews[d.id][version.version].layouts);
         if (!covers.includes(d.cover)) continue;
         const key = d.id + '@' + version.version;
         const theme = d.kind === 'pack' ? key : undefined;
@@ -895,25 +1033,12 @@ async function start() {
           $('#theme').add(new Option(d.name + ' · pack v' + version.version, theme));
         }
         templates.set(key, {
-          id: d.id,
-          builtIn: !d.ownerId && !d.archived,
-          layout: data,
+          variants: data,
           cover: d.cover,
           name: d.name,
           theme,
-          wide: d.orientation === 'landscape',
         });
-
-        if (!d.archived && version === d.versions.at(-1)) {
-          const group = d.orientation === 'landscape' ? 'Landscape' : 'Portrait';
-          let choices = $('#preset optgroup[label="' + group + '"]');
-          if (!choices) {
-            choices = document.createElement('optgroup');
-            choices.label = group;
-            $('#preset').append(choices);
-          }
-          choices.append(new Option(d.name, key));
-        }
+        if (!d.archived && version === d.versions.at(-1)) $('#preset').add(new Option(d.name, key));
       }
     }
   } catch {
@@ -923,22 +1048,27 @@ async function start() {
   const fromGallery = templates.get(query.get('design') + '@' + query.get('v'));
   if (query.has('design') && !fromGallery) error = 'That gallery version is unavailable.';
   const starter = templates.values().next().value;
-  const initial = draft || starter || { layout: blank(), cover: 'ember' };
-  const init = (data) => ({
-    layout: data.layout,
-    theme: data.theme,
-    wide: data.wide,
-    project: data.project,
-    cover: data.cover,
-    selected:
-      data.layout.sections.find((s) => s.id === 'player-title')?.id ||
-      data.layout.sections[0]?.id ||
-      '',
-  });
+  const requested = query.get('target');
+  const galleryKey =
+    fromGallery && resolve(fromGallery.variants, requested)
+      ? requested
+      : first(fromGallery?.variants || {});
+  const initial = draft || starter || { variants: {}, cover: 'ember' };
+  const init = (data) => {
+    const key =
+      data === fromGallery ? galleryKey : data.target || first(data.variants) || phone(false);
+    const next = data.variants[resolve(data.variants, key)] || blank();
+    return { ...data, target: key, layout: next, selected: selection(next) };
+  };
   const customDraft =
     draft &&
-    draft.layout.sections.length &&
-    ![...templates.values()].some((t) => JSON.stringify(t.layout) === JSON.stringify(draft.layout));
+    first(draft.variants) &&
+    ![...templates.values()].some(
+      (t) =>
+        JSON.stringify(t.variants) === JSON.stringify(draft.variants) &&
+        t.cover === draft.cover &&
+        (t.theme || 'dark') === draft.theme,
+    );
   if (fromGallery && customDraft) {
     restore(init(draft));
     show(
@@ -947,10 +1077,10 @@ async function start() {
         '?</h2><p>You have an edited draft in this browser. Opening this layout replaces the saved draft. Export a copy first if you want to keep it.</p><div class="actions"><button class="button" id="keepDraft">Keep editing</button><button class="button" id="exportDraft">Export draft</button><button class="primary" id="openDesign">Open layout</button></div>',
     );
     $('#keepDraft').onclick = () => modal.close();
-    $('#exportDraft').onclick = download;
+    $('#exportDraft').onclick = exportAll;
     $('#openDesign').onclick = () => {
       modal.close();
-      loadLayout(fromGallery.layout, fromGallery.cover, null, fromGallery.theme, fromGallery.wide);
+      startLayout(fromGallery, galleryKey);
     };
   } else restore(init(fromGallery || initial));
   $('main').inert = false;

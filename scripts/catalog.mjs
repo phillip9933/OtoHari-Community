@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, lstatSync } from 'node:fs';
+import { phone, targets } from '../site/variants.js';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { parseFile, validateMetadata } from '../site/validate.js';
@@ -18,11 +19,7 @@ const layouts =
   'classic cassette pocket-tape portable-tape recorder-tape turntable halo studio-cd clear-cd cd'.split(
     ' ',
   );
-const builtIns = [
-  ...layouts,
-  ...layouts.map((id) => id + '-wide'),
-  ...'dark light midnight studio paper ocean dusk'.split(' '),
-];
+const builtIns = [...layouts, ...'dark light midnight studio paper ocean dusk'.split(' ')];
 const order = (id) => (builtIns.includes(id) ? builtIns.indexOf(id) : Infinity);
 export function readCatalog(root = 'designs') {
   return names(root)
@@ -40,19 +37,37 @@ export function readCatalog(root = 'designs') {
       const versions = meta.versions.map((v) => {
         const path = dir + '/v' + v.version;
         const files = names(path);
-        const type = {
-          'layout.json': 'layout',
-          'theme.json': 'theme',
-          'layout.json,theme.json': 'pack',
-        }[files.join(',')];
+        const layouts = new Map();
+        for (const name of files) {
+          if (name === 'theme.json') continue;
+          const target =
+            name === 'layout.json'
+              ? phone(meta.orientation === 'landscape')
+              : /^layout-([a-z-]+)\.json$/.exec(name)?.[1];
+          assert(
+            targets.includes(target) && !layouts.has(target),
+            'Invalid or duplicate layout in ' + path,
+          );
+          layouts.set(target, name);
+        }
+        const type = layouts.size
+          ? files.includes('theme.json')
+            ? 'pack'
+            : 'layout'
+          : files.includes('theme.json') && 'theme';
         assert(type && (!kind || kind === type), 'Expected the same design type for every version');
         kind = type;
-        const assets = files.map((name) => {
-          const role = name.split('.')[0],
+        const ordered = targets
+          .filter((key) => layouts.has(key))
+          .map((target) => ({ target, name: layouts.get(target) }));
+        if (files.includes('theme.json')) ordered.push({ name: 'theme.json' });
+        const assets = ordered.map(({ name, target }) => {
+          const role = target ? 'layout' : 'theme',
             bytes = file(path + '/' + name);
           const data = parseFile(role, bytes);
           return {
             role,
+            ...(target ? { target } : {}),
             path: path + '/' + name,
             bytes: bytes.length,
             formatVersion: data.version,

@@ -26,19 +26,22 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: orientation
+    id: target
     attributes:
-      label: Layout orientation
-      description: For new layouts and packs. Leave Portrait selected for a theme. Updates keep the original orientation.
+      label: Layout target
+      description: Select the screen for a single layout. A variants file specifies its own screens. Ignore this field for themes.
       options:
-        - Portrait
-        - Landscape
+        - phone-portrait
+        - phone-landscape
+        - tablet-portrait
+        - tablet-landscape
+        - tv
       default: 0
   - type: textarea
     id: files
     attributes:
       label: Files
-      description: Paste the copied layout JSON or attach the exported files for a layout, theme or pack. For a text-only edit, write "unchanged". Do not attach screenshots of personal data.
+      description: Paste layout JSON or attach a layout, builder variants file or theme. For a pack include the theme too. Updates keep any omitted screens. For a text-only edit, write "unchanged". Do not attach screenshots of personal data.
     validations:
       required: true
   - type: textarea

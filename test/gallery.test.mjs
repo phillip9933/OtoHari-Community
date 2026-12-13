@@ -15,10 +15,7 @@ test('download files have unique names and packs contain both formats', () => {
   for (const d of designs)
     for (const v of d.versions) {
       if (d.kind === 'pack')
-        assert.deepEqual(
-          v.assets.map((a) => a.role),
-          ['layout', 'theme'],
-        );
+        assert.deepEqual([...new Set(v.assets.map((a) => a.role))], ['layout', 'theme']);
       for (const a of v.assets) {
         assert(!names.has(a.name));
         names.add(a.name);
@@ -86,7 +83,7 @@ test('a creator can rename a pack and replace only its theme in v2', () => {
       {
         issue: '1',
         id: 'glass',
-        layout: path('classic-wide', 'layout'),
+        layout: path('classic', 'layout-phone-landscape'),
         theme: path('paper', 'theme'),
       },
       fixture,
@@ -95,7 +92,7 @@ test('a creator can rename a pack and replace only its theme in v2', () => {
     const [current] = readCatalog();
     assert.equal(current.name, 'Sea glass');
     assert.equal(current.ownerId, 42);
-    assert.equal(current.orientation, 'landscape');
+    assert.equal(current.versions[0].assets[0].target, 'phone-landscape');
     const [v1, v2] = current.versions;
     assert.equal(v1.assets[0].sha256, v2.assets[0].sha256);
     assert.notEqual(v1.assets[1].sha256, v2.assets[1].sha256);
@@ -107,7 +104,7 @@ test('a creator can rename a pack and replace only its theme in v2', () => {
     const edit = { issue: '3', id: 'glass' };
     assert.throws(() => prepare(edit, update('[file](attachment)')), /reviewed file/);
     assert.throws(() => prepare(edit, update('{"format":"droppedneedle-player-layout"}')));
-    const replacement = designs.find((d) => d.id === 'cassette-wide').versions[0].assets[0].data;
+    const replacement = designs.find((d) => d.id === 'cassette').versions[0].assets[1].data;
     prepare(edit, update(JSON.stringify(replacement)));
     prepare({ ...edit, issue: '4' }, update('unchanged'));
     const [, , v3, v4] = readCatalog()[0].versions;

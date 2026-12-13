@@ -1,4 +1,4 @@
-import { encode } from './editor.js';
+import { phone, validateVariants, resolve, isWide } from './variants.js';
 import { covers } from './validate.js';
 
 const prefix = 'otohari.layout.';
@@ -7,7 +7,11 @@ export function projects(storage) {
     const item = JSON.parse(storage.getItem(prefix + id));
     if (!item || item.id !== id || typeof item.name !== 'string' || !covers.includes(item.cover))
       throw Error('Layout unavailable.');
-    encode(item.layout);
+    item.target ??= phone(item.wide);
+    item.variants ??= { [item.target]: item.layout };
+    validateVariants(item.variants);
+    if (!resolve(item.variants, item.target)) throw Error('Invalid saved layout.');
+
     return item;
   }
   function list() {
@@ -25,10 +29,22 @@ export function projects(storage) {
     if (ref && get(ref.id).revision !== ref.revision)
       throw Error('This layout changed in another tab. Reopen it or save a new copy.');
   }
-  function save({ name, layout, cover, theme, wide = false }, ref) {
+  function save(
+    {
+      name,
+      layout,
+      cover,
+      theme,
+      wide = false,
+      target = phone(wide),
+      variants = { [target]: layout },
+    },
+    ref,
+  ) {
     name = name.trim();
     if (!name || name.length > 60) throw Error('Enter a name up to 60 characters.');
-    encode(layout);
+    validateVariants(variants);
+    if (!resolve(variants, target)) throw Error('Choose a saved variant.');
     check(ref);
     const id = ref?.id || crypto.randomUUID();
     const item = {
@@ -36,10 +52,11 @@ export function projects(storage) {
       revision: crypto.randomUUID(),
       updated: Date.now(),
       name,
-      layout,
+      variants,
+      target,
       cover,
       theme,
-      wide,
+      wide: isWide(target),
     };
     storage.setItem(prefix + id, JSON.stringify(item));
     return item;

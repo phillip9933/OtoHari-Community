@@ -9,17 +9,22 @@ const layout = catalog.find((d) => d.id === 'halo').versions[0].assets[0].data;
 test('mobile presets are available and archived sample IDs stay separate', () => {
   const builtIns = catalog.filter((d) => d.author === 'OtoHari' && !d.ownerId);
   assert.equal(builtIns[0].id, 'classic');
-  assert.equal(builtIns.filter((d) => d.kind === 'layout' && !d.orientation).length, 10);
-  assert.equal(builtIns.filter((d) => d.orientation === 'landscape').length, 10);
+  assert.equal(builtIns.filter((d) => d.kind === 'layout').length, 10);
+
   assert.deepEqual(
     builtIns.filter((d) => d.kind === 'theme').map((d) => d.name),
     ['Dark', 'Light', 'Midnight', 'Studio', 'Paper', 'Ocean', 'Dusk'],
   );
   for (const d of readCatalog('archive')) assert(!catalog.some((c) => c.id === d.id));
   for (const d of builtIns.filter((d) => d.kind === 'layout')) {
-    const data = d.versions[0].assets[0].data;
-    assert.deepEqual(JSON.parse(encode(data)), data);
-    for (const s of data.sections) assert(fits(data.sections, s.grid, s.id));
+    assert.deepEqual(
+      d.versions[0].assets.map((a) => a.target),
+      ['phone-portrait', 'phone-landscape'],
+    );
+    for (const { data } of d.versions[0].assets) {
+      assert.deepEqual(JSON.parse(encode(data)), data);
+      for (const s of data.sections) assert(fits(data.sections, s.grid, s.id));
+    }
   }
 });
 test('only artwork can be behind controls, in either order', () => {
@@ -62,7 +67,7 @@ test('named saves persist independently of the working draft and detect stale ta
   };
   const library = projects(storage);
   const first = library.save({ name: 'One', layout, theme: 'paper', cover: 'blue' });
-  const second = library.save({ ...first, name: 'Two', wide: true });
+  const second = library.save({ layout, theme: 'paper', cover: 'blue', name: 'Two', wide: true });
   const changed = library.save({ ...first, name: 'Edited' }, first);
   assert.equal(projects(storage).list().length, 2);
   assert.equal(library.get(first.id).name, 'Edited');

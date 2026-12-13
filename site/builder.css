@@ -812,3 +812,74 @@ dialog {
     height: calc(48vw + 200px);
   }
 }
+
+.variants {
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+  margin-top: 14px;
+}
+#variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.variants button {
+  display: inline-flex;
+  font-size: 12px;
+  padding: 5px 0;
+  color: var(--mute);
+}
+#variants button {
+  background: #242529;
+  padding: 5px 8px;
+  border-radius: 7px;
+}
+.variants button:hover,
+#variants [aria-pressed='true'],
+#bundle {
+  color: var(--lime);
+}
+#variants [aria-pressed='true'] {
+  background: #c8fb6c13;
+}
+#bundle {
+  margin-right: 6px;
+}
+#variantAction {
+  margin-right: 10px;
+}
+#variantHint.hint {
+  border: none;
+  padding: 0;
+  margin: 8px 0 2px;
+}
+#layers {
+  min-height: 150px;
+}
+.device[data-phone^='tablet'] {
+  --phone-ratio: 0.75;
+  border-radius: 5% / 4%;
+}
+.device[data-phone='tablet10'] {
+  --phone-ratio: 0.625;
+}
+.device[data-phone='tv'] {
+  --phone-ratio: 0.5625;
+  border-radius: 1%;
+}
+.device[data-phone^='tablet'] .camera,
+.device[data-phone='tv'] :is(.camera, .homebar) {
+  display: none;
+}
+.device[data-phone^='tablet'] .canvas {
+  margin: 3% 3% 0;
+}
+.device[data-phone='tv'] .canvas {
+  margin: 2.8% 5%;
+}
+@media (max-width: 640px) {
+  .work:has(.device.wide[data-phone^='tablet']) {
+    height: calc(76vw + 200px);
+  }
+}

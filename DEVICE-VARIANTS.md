@@ -1,0 +1,25 @@
+# OtoHari layout variants
+
+## Native integration
+
+Read catalog.json with schemaVersion 2. Preserve a single listing, owner, likes, bookmarks and download history per design ID. Pick one revision from designs[].versions[] and inspect its assets. Each revision is self-contained. A layout has one to five assets with role "layout" and unique target values. A pack also has one shared asset with role "theme". A standalone theme has no layout assets. A theme has no target. Determine compatibility from asset metadata, never from the title, tags, file name or preview.
+
+| Target | Site preview | If absent |
+| --- | --- | --- |
+| phone-portrait | Pixel 9 or iPhone 16 Pro | Built-in portrait |
+| phone-landscape | Rotated phone | Built-in wide |
+| tablet-portrait | 3:4 or 10:16 | phone-portrait |
+| tablet-landscape | 4:3 or 16:10 | phone-landscape |
+| tv | 16:9 | phone-landscape |
+
+Use the exact target first, then the listed phone fallback in that revision, then an appropriate native default. Never rotate a portrait grid into a landscape fallback. A missing or unsupported file must leave saved variants intact. Let listeners override automatic selection. Give Android TV and tvOS priority over window measurements. Elsewhere classify the available player area by usable size and orientation. Re-evaluate on resize, split screen, folding and rotation. Preserve existing portrait and wide saves as the two phone targets. A fallback is read-only until edited as a new variant.
+
+Keep the 30 × 40 logical grid. Respect safe areas, square artwork, legible type and usable touch targets. On TV verify focus visibility, D-pad navigation and text at viewing distance. Verify byte size and SHA-256, then validate the JSON and grid before applying. Exercise both native importers with buttonColor, faderOpacity, artworkFinish and grouped controls. Report unsupported features and preserve the original data where possible.
+
+## Transport and fixtures
+
+Each layout download is a regular droppedneedle-player-layout version 3 file, up to 64 KiB. QR uses the same compact JSON in OTOHARI1: format. Neither carries a target. Clients importing a standalone file should ask for the destination or use the selected editor target. Schema 1 catalog clients migrating older entries can infer phone-landscape for landscape orientation and phone-portrait otherwise.
+
+Run `node scripts/build.mjs` here. Use `dist/catalog.json` and the relative URLs under `dist/files/` as fixtures. Classic v1 has the app’s two original arrangements. Its TV preview must select the landscape asset. Test a dedicated TV variant by adding a copy of a valid layout as layout-tv.json in a temporary fixture. The gallery link syntax is `#classic/v1/tv`. Download counts sum file downloads across targets and revisions.
+
+The builder exports one JSON object with format `otohari-layout-variants`, version 1 and a `layouts` object keyed by the target IDs above. Each value is an independent v3 layout object. This file is for backup and submission only. The review tool validates it, merges changes by target and publishes individual player files. A pack’s theme is submitted separately. Omitted targets carry forward on revision. Sample artwork, editor preferences and device simulations are local only.

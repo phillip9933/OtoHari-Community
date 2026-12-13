@@ -197,7 +197,7 @@ export function themeStyle(theme) {
         (theme.typeface === 'serif' ? 'Georgia,serif' : 'system-ui')
     : '--bg:#090e0b;--fg:#f3f5ef;--accent:#b8ef64';
 }
-export function preview(cover, { theme, layout, wide }) {
+export function preview(cover, { theme, layout, wide, target = '' }) {
   const colors = theme?.colors;
   const style = themeStyle(theme);
   const inner = layout
@@ -221,6 +221,8 @@ export function preview(cover, { theme, layout, wide }) {
     '<div aria-hidden="true" class="stage ' +
     cover +
     (wide ? ' wide-stage' : '') +
+    '" data-target="' +
+    escape(target) +
     '" style="--image:url(art/' +
     cover +
     '.svg)"><div class="player" style="' +
