@@ -785,29 +785,6 @@ dialog {
   }
 }
 
-.builder-like:not(:empty) {
-  font-size: 13px;
-  margin: 10px 0 2px;
-}
-.builder-like .like {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
-  font-weight: 550;
-  overflow-wrap: anywhere;
-}
-.builder-like small {
-  display: block;
-  color: var(--mute);
-  font-size: 12px;
-}
-.builder-like svg {
-  width: 15px;
-  height: 15px;
-  color: var(--lime);
-}
-
 .appearance {
   border-bottom: 1px solid var(--line);
   padding-bottom: 15px;

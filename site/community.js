@@ -10,7 +10,6 @@ export function profile(designs, key) {
   return {
     author: entries[0].author,
     entries,
-    likes: entries.reduce((total, d) => total + (d.likes || 0), 0),
     downloads: entries.reduce((total, d) => total + (d.downloads || 0), 0),
   };
 }

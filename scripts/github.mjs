@@ -1,4 +1,3 @@
-import { syncNice } from './nice.mjs';
 import { repo, home } from './catalog.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,9 +19,7 @@ export async function request(path, body, file = false) {
 async function list(path) {
   const result = [];
   for (let page = 1; ; page++) {
-    const rows = await request(
-      path + (path.includes('?') ? '&' : '?') + 'per_page=100&page=' + page,
-    );
+    const rows = await request(path + '?per_page=100&page=' + page);
     result.push(...rows);
     if (rows.length < 100) return result;
   }
@@ -35,11 +32,8 @@ export function verifyAsset(remote, local) {
     'Published file differs from source. Add a new version instead of changing ' + local.name,
   );
 }
-export async function sync(designs, publish, active = designs) {
+export async function sync(designs, publish) {
   assert(process.env.GH_TOKEN, 'Missing GitHub token');
-  const issues = (await list('/issues?state=all')).filter(
-    (i) => i.user.login === 'github-actions[bot]' && !i.pull_request,
-  );
   const releases = await list('/releases');
   let release = releases.find((r) => r.tag_name === 'gallery');
   if (!release && publish)
@@ -52,10 +46,6 @@ export async function sync(designs, publish, active = designs) {
   const path = '/releases/' + release.id + '/assets';
   const files = await list(path);
   for (const d of designs) {
-    const marker = '<!-- gallery:' + d.id + ' -->';
-    const issue = issues.find((i) => i.body?.startsWith(marker));
-    if (issue) d.issue = issue.number;
-    d.likes = issue?.reactions.heart ?? 0;
     d.downloads = 0;
     for (const version of d.versions)
       for (const a of version.assets) {
@@ -69,5 +59,4 @@ export async function sync(designs, publish, active = designs) {
         d.downloads += a.downloads;
       }
   }
-  await syncNice(active, releases, list, request);
 }

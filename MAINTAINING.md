@@ -11,7 +11,7 @@ node scripts/review.mjs --issue 43 --id plum --theme /tmp/plum.json --cover bloo
 
 When the entire Files field contains one pasted JSON object, the review tool reads it directly and validates it. For an attachment, use the corresponding local file flag. Check both files when reviewing a pack. To update only the listing, the creator must write `unchanged` in Files. For revisions, omit files that have not changed. The tool checks the original numeric GitHub user ID, reads the issue form and adds the next numbered folder. It does not commit, upload or close issues. Close each submission issue once you have confirmed the design is live so creators can distinguish it from pending work. The supported sample covers are ember, blue, bloom, green, amber and night.
 
-Inspect the changes, run the tests and local build, preview the design, then commit only that design directory. Review the diff before merging to main. Only trusted maintainers should change published records or workflows. Changes to existing download bytes will fail the publication check. Keep the original ID and add a version. To remove a design from the gallery, remove its directory after review. Previously published release files, reactions and Git history require separate handling.
+Inspect the changes, run the tests and local build, preview the design, then commit only that design directory. Review the diff before merging to main. Only trusted maintainers should change published records or workflows. Changes to existing download bytes will fail the publication check. Keep the original ID and add a version. To remove a design from the gallery, remove its directory after review. Previously published release files and Git history require separate handling.
 
 ## App presets
 
@@ -21,13 +21,11 @@ The gallery and builder share the released player graphics. Run `node scripts/im
 
 Review `scripts/PlayerTile.svelte` against the fixed grid branch of `PlayerView.svelte` when updating. It supplies sample track data, groups the fields and replaces live actions with inert controls. The compiler uses the app's demo peaks for waveform previews and omits audio, device and account services. Compare the built-in screens, seek styles, volume, text and button styles against the release in portrait and wide views. Keep the license files with the generated bundle.
 
-Keep published files immutable. For app changes, add a version to the existing design. Keep the picker order in `scripts/catalog.mjs` in sync. The original samples in `archive/` retain their download files, reactions, bookmarks and links through `archive.json`. Their IDs remain reserved.
+Keep published files immutable. For app changes, add a version to the existing design. Keep the picker order in `scripts/catalog.mjs` in sync. The original samples in `archive/` retain their download files, bookmarks and links through `archive.json`. Their IDs remain reserved.
 
 ## Player styles and artwork requests
 
 The build derives `assets[].style` per layout from the actual artwork section using `site/styles.js`. The same rules group builder presets, including community packs. There is no style field to fill in on the submission form. New component art goes through the main app’s issue tracker via `#/artwork`. The link fills in the issue title and body. No artwork is embedded in layout files.
-
-Archived design reaction posts may be closed. Keep them in the repository so historical likes and links still work. The sync reads both open and closed issues by design ID.
 
 ## Profiles, reports and device variants
 
@@ -43,14 +41,8 @@ QR codes follow OtoHari’s `OTOHARI1:` format. Use compact v3 JSON, raw DEFLATE
 
 ## Publishing
 
-Use GitHub Pages with GitHub Actions as the source. Main builds add files to the gallery release. Existing GitHub reaction counts still contribute to totals. New designs use Nice directly. Scheduled builds refresh GitHub downloads, legacy hearts and Nice counts. Keep the hidden marker in historical issues. If a run fails, inspect the Gallery workflow, fix the cause and rerun. Builds reuse matching files and counters. No service credentials belong in the client.
+Use GitHub Pages with GitHub Actions as the source. Main builds add files to the gallery release. Scheduled builds refresh download counts from the gallery release about every two hours. Each design total sums all of its file downloads across versions, device variants and any bundled theme. If a run fails, inspect the Gallery workflow, fix the cause and rerun. Builds verify and reuse matching release assets to preserve download history.
 
 ## Catalog
 
 The public [catalog.json](https://phillip9933.github.io/OtoHari-Community/catalog.json) uses [schema version 2](DEVICE-VARIANTS.md) and contains a UTC refresh time and a list of designs. The stable page for a design is the gallery URL followed by a hash and the design ID. Append `/v1` to the hash for a fixed revision, for example `#classic/v1`. Entries are layout, theme or pack. Versions run oldest to newest. Each asset has a role, format version, byte size, SHA-256, download URL and file download count. The gallery accepts grid layout format 3 and theme format 1. The catalog version, design revision and file format are independent. Future clients should select compatible files, verify their size and digest and validate the content before import.
-
-## Nice counters
-
-The main branch workflow provisions one domain-restricted multi-nice counter per active design, shared across revisions and targets. Limits are ten new counters per hour and fifty per day. Pending designs remain browsable. Later scheduled builds finish provisioning. A failed vote is never automatically retried. The public catalog includes the public ID and the cached total. On temporary read failures the build uses the previous Pages catalog when available.
-
-Keep the **Nice counters** draft release intact. Its asset names map stable design IDs to public IDs. The encrypted files contain the one-time owner IDs, encrypted using RSA-OAEP with SHA-256 and the public key in scripts/nice-public.pem. Store the matching private key securely outside the checkout and keep a separate backup. For owner access, decrypt the corresponding asset locally with that key. Never commit private keys, plaintext owner IDs or admin URLs. Local and PR builds perform no registrations or voting.

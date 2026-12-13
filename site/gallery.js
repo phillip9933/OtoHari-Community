@@ -1,4 +1,3 @@
-import { likeButton, restoreLikes } from './likes.js';
 import { labels as devices, targets, first, resolve, isWide } from './variants.js';
 import { preview, icon, escape } from './preview.js';
 const $ = (s) => document.querySelector(s);
@@ -30,17 +29,10 @@ try {
   saved = new Set(JSON.parse(localStorage.getItem('otohari-saved') || '[]'));
 } catch {}
 for (const i of document.querySelectorAll('[data-icon]')) i.outerHTML = icon(i.dataset.icon);
-function numbers(d, interactive = false) {
-  const likes =
-    (interactive && likeButton(d)) || `<span title="Likes">${icon('heart')}${d.likes ?? 0}</span>`;
-  return (
-    '<span class="numbers">' +
-    likes +
-    '<span title="File downloads across versions">' +
-    icon('download') +
-    (d.downloads ?? 0) +
-    '</span></span>'
-  );
+function downloadCount(d) {
+  const count = d.downloads ?? 0;
+  const label = count + (count === 1 ? ' file download' : ' file downloads') + ' across versions';
+  return `<span class="downloads" role="img" aria-label="${label}" title="${label}">${icon('download')}${count}</span>`;
 }
 for (const key of targets) $('#layoutFilter').add(new Option(devices[key], key));
 function view(d, v = latest(d), requested) {
@@ -124,7 +116,7 @@ function render() {
       ? a.name.localeCompare(b.name)
       : sort === 'date'
         ? latest(b).date.localeCompare(latest(a).date)
-        : (b[sort] || 0) - (a[sort] || 0),
+        : (b.downloads ?? 0) - (a.downloads ?? 0),
   );
   $('#status').textContent = rows.length
     ? ''
@@ -145,7 +137,7 @@ function render() {
     <button class="open" data-open="${d.id}" data-device="${selected.get(d.id) || 'all'}">${card(d, selected.get(d.id))}
     <span class="cardTitle">${escape(d.name)}</span></button>
     <button class="save" aria-label="Save ${escape(d.name)}" data-save="${d.id}" aria-pressed="${saved.has(d.id)}">${icon('bookmark')}</button>
-    <div class="by"><span>${byline(d)}</span>${numbers(d, true)}</div>
+    <div class="by"><span>${byline(d)}</span>${downloadCount(d)}</div>
   </article>`,
     )
     .join('');
@@ -190,18 +182,18 @@ function creatorPage(key) {
     return show(
       '<div class="info"><h2 id="heading">Creator unavailable</h2><p>No published designs for this creator.</p></div>',
     );
-  const { author, entries, likes, downloads } = creator;
+  const { author, entries, downloads } = creator;
   show(`<div class="info creator-page">
  <small>Creator profile</small>
  <h2 id="heading">${key === 'otohari' ? 'OtoHari' : '@' + escape(author)}</h2>
- <p>${entries.length} ${entries.length === 1 ? 'design' : 'designs'} · ${likes} likes · ${downloads} file downloads</p>
+ <p>${entries.length} ${entries.length === 1 ? 'design' : 'designs'} · ${downloads} file ${downloads === 1 ? 'download' : 'downloads'}</p>
  <div class="actions"><button id="copyProfile" class="button">Copy profile link</button>
  <a class="button" href="${key === 'otohari' ? repo : 'https://github.com/' + encodeURIComponent(author)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
  ${Object.keys(labels)
    .map((kind) => {
      const rows = entries.filter((d) => d.kind === kind);
      if (!rows.length) return '';
-     return `<h3>${{ layout: 'Player layouts', pack: 'Design packs', theme: 'App themes' }[kind]}</h3><div class="profile-grid">${rows.map((d) => `<a class="listing" href="#${d.id}">${card(d)}<b>${escape(d.name)}</b><small>v${latest(d).version}</small>${numbers(d)}</a>`).join('')}</div>`;
+     return `<h3>${{ layout: 'Player layouts', pack: 'Design packs', theme: 'App themes' }[kind]}</h3><div class="profile-grid">${rows.map((d) => `<a class="listing" href="#${d.id}">${card(d)}<b>${escape(d.name)}</b><small>v${latest(d).version}</small>${downloadCount(d)}</a>`).join('')}</div>`;
    })
    .join('')}</div>`);
   $('#copyProfile').onclick = copyLink;
@@ -255,7 +247,7 @@ function detail(d, v = latest(d), requested) {
     .join('');
   show(`<div class="detail">${html}
   <div class="info"><small>${labels[d.kind]}${source ? ' · ' + playerStyle(layouts[source]) : ''} · ${byline(d)}</small>
-  <h2 id="heading">${escape(d.name)}</h2>${numbers(d, true)}<p>${escape(d.description)}</p>
+  <h2 id="heading">${escape(d.name)}</h2>${downloadCount(d)}<p>${escape(d.description)}</p>
   <small>${d.tags.map(escape).join(' · ')}</small>
   ${picker}<label>Version <select id="versions">${[...d.versions]
     .reverse()
@@ -275,7 +267,6 @@ function detail(d, v = latest(d), requested) {
   <small>${escape(v.notes)}</small>
   ${layouts?.[source]?.appearance ? `<p class="hint">${appearanceNote(layouts[source])}</p>` : ''}
   <div class="actions">${d.kind === 'theme' ? (v === latest(d) ? '<a class="button" href="builder.html?theme=' + d.id + '">Preview in builder</a>' : '') : '<a class="button" href="builder.html?design=' + d.id + '&amp;v=' + v.version + '&amp;target=' + target + '">Customize layout</a><button class="button" id="sendPhone">Send to phone</button>'}${buttons}${d.kind === 'layout' ? '' : '<button class="button" id="copyTheme">Copy theme JSON</button>'}<button class="button" id="copy">Copy link</button></div>
-  ${d.niceId ? '<small>Tap the heart above to like this design. Each tap counts.</small>' : ''}
   <small>Illustrative preview with sample music. Appearance varies by device.</small>
   <div class="actions"><button id="instructions">How to import →</button><button id="report">Report a design</button></div>
   ${d.ownerId ? '<p><a href="' + escape(submission(d, source)) + '" target="_blank" rel="noopener">Submit an edit or new version ↗</a></p>' : ''}
@@ -343,7 +334,7 @@ function help(d, v, target) {
   <h3>Player layouts</h3><p>Use Send to phone for a QR code or download the layout JSON. In Now Playing, open More actions → Edit player layout. Select Portrait or Wide, then Layout library → Import → Photograph QR code or Choose layout file. Review the layout, choose Load into editor, then Apply layout.</p>
   <h3>App themes</h3><p>Choose Copy theme JSON, or open the downloaded file as text and copy it. In Settings → Appearance &amp; layout → Themes → Edit or share theme, paste it and choose Apply theme.</p>
   <p>Design packs include both files. You can use either one on its own. Save a copy of your current setup before replacing it.</p>
-  <h3>Likes and bookmarks</h3><p>Bookmarks stay in this browser. Tap a heart here or in the builder to like a published design. Each tap counts and cannot be undone. Nice receives the page address and your network request when you like a design. Totals refresh periodically. Downloads count individual files across all versions, including repeat downloads. Using a QR code, copying a theme or opening a preview does not add to the download count.</p>
+  <h3>Downloads and bookmarks</h3><p>Downloads count individual files across all versions and devices, including repeat downloads. Downloading both files in a pack counts twice. Previews, QR transfers and copying a theme leave the count unchanged. Totals refresh about every two hours. Bookmarks stay in this browser.</p>
   <h3>Creators and reports</h3><p>Select a creator’s name to see their published designs. To flag a problem, open the relevant version and choose Report a design. Reports go to a public GitHub issue for review.</p>
   <h3>Creator updates</h3><p>Use your GitHub account to submit designs. While a submission is under review, edit it in <a href="${mySubmissions}" target="_blank" rel="noopener">My submissions ↗</a>. Once published, choose <strong>Submit an edit or new version</strong> on the design page using the same account. We review every update.</p>
   ${d ? '<button class="primary" id="back">Back to design</button>' : ''}</div>`);
@@ -429,14 +420,13 @@ async function load() {
     return r.json();
   };
   [catalog, { previews }] = await Promise.all([get('catalog.json'), get('previews.json')]);
-  restoreLikes(catalog.designs);
   try {
     const archive = await get('archive.json');
     archived = archive.designs;
     Object.assign(previews, archive.previews);
   } catch {}
   $('#timestamp').textContent =
-    'Counts updated ' +
+    'Downloads updated ' +
     new Date(catalog.updatedAt).toLocaleString(undefined, {
       dateStyle: 'medium',
       timeStyle: 'short',

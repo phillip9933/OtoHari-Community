@@ -2,7 +2,7 @@
 
 ## Native integration
 
-Read catalog.json with schemaVersion 2. Preserve a single listing, owner, likes, bookmarks and download history per design ID. Pick one revision from designs[].versions[] and inspect its assets. Each revision is self-contained. A layout has one to five assets with role "layout" and unique target values. A pack also has one shared asset with role "theme". A standalone theme has no layout assets. A theme has no target. Determine compatibility from asset metadata, never from the title, tags, file name or preview.
+Read catalog.json with schemaVersion 2. Preserve a single listing, owner, bookmarks and download history per design ID. Pick one revision from designs[].versions[] and inspect its assets. Each revision is self-contained. A layout has one to five assets with role "layout" and unique target values. A pack also has one shared asset with role "theme". A standalone theme has no layout assets. A theme has no target. Determine compatibility from asset metadata, never from the title, tags, file name or preview.
 
 | Target | Site preview | If absent |
 | --- | --- | --- |
@@ -40,11 +40,11 @@ Run `node scripts/build.mjs` here. Use `dist/catalog.json` and the relative URLs
 
 The builder exports one JSON object with format `otohari-layout-variants`, version 1 and a `layouts` object keyed by the target IDs above. Each value is an independent v3 layout object. This file is for backup and submission only. The review tool validates it, merges changes by target and publishes individual player files. A pack’s theme is submitted separately. Omitted targets carry forward on revision. Sample artwork, editor preferences and device simulations are local only.
 
-## Player appearance and community totals
+## Player appearance and downloads
 
 Version 3 stores the whole-player finish in player-artwork.playerFinish (theme, frosted, graphite, silver, walnut), independent of artworkFinish. Honor each variant's value. A theme finish follows local theme and album backdrop settings. Builder preview theme, sample music and cover colors are local preferences. Preserve iconMode, iconSize, knobSize, grid, alignment, artwork, playback and color fields during edits.
 
-Catalog likes count repeat taps across the entire design, including any legacy GitHub hearts. Use likes directly for offline display. Optional niceId is a public web counter ID. Do not add legacyLikes again. Cards without an ID may still be awaiting registration. Keep the native library offline-capable. Use the gallery link for voting unless a native integration is separately approved.
+Use each design’s `downloads` total for the gallery and offline display. It already includes all asset downloads across revisions and devices. Use the selected asset’s `downloads` only for a file-specific count. Keep browsing available when counts are missing or offline.
 
 ## Optional appearance settings
 

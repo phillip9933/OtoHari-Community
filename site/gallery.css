@@ -50,7 +50,7 @@ nav,
 .filters,
 #tabs,
 .brand,
-.numbers,
+.downloads,
 .actions,
 .by,
 footer {
@@ -151,7 +151,7 @@ h1 {
 p:not(.canvas p),
 footer,
 .by,
-.numbers,
+.downloads,
 .sort {
   color: var(--mute);
 }
@@ -401,13 +401,9 @@ article {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.by,
-.by .numbers {
+.by {
   flex-wrap: wrap;
   row-gap: 4px;
-}
-.by .numbers {
-  max-width: 100%;
 }
 .cardTitle {
   display: block;
@@ -418,20 +414,15 @@ article {
   padding-right: 30px;
 }
 .by,
-.numbers,
+.downloads,
 footer {
   font-size: 13px;
 }
-.numbers {
-  gap: 12px;
+.downloads {
+  gap: 5px;
   font-variant-numeric: tabular-nums;
 }
-.numbers span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.numbers svg {
+.downloads svg {
   width: 15px;
   height: 15px;
 }
@@ -508,7 +499,7 @@ h2 {
   display: block;
   margin: 10px 0;
 }
-.info .numbers {
+.info .downloads {
   margin: 18px 0;
 }
 .actions {
@@ -846,13 +837,11 @@ h2 {
   margin-top: 8px;
 }
 .listing small,
-.listing .numbers {
+.listing .downloads {
   margin: 4px 0;
   color: var(--mute);
 }
-.listing .numbers {
-  flex-wrap: wrap;
-}
+
 .listing .stage {
   aspect-ratio: 1;
 }
@@ -1021,51 +1010,6 @@ h2 {
   #styles span {
     display: none;
   }
-}
-
-.numbers .like {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  text-decoration: none;
-  padding: 6px;
-  margin: -6px;
-}
-.numbers .like:hover svg {
-  fill: currentColor;
-}
-.like {
-  touch-action: manipulation;
-  color: inherit;
-}
-.like:hover,
-.like.cheering {
-  color: var(--lime);
-}
-.like.cheering svg {
-  fill: currentColor;
-  transform: scale(1.18);
-}
-.like-error:not(:empty) {
-  font-size: 12px;
-  color: #ffaaa0;
-  white-space: normal;
-}
-.numbers:has(.like-error:not(:empty)) {
-  flex-wrap: wrap;
-}
-
-.builder-like .like-error {
-  display: block;
-  margin-top: 6px;
-}
-.like .count {
-  font-variant-numeric: tabular-nums;
-}
-.builder-like .count {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: #ffffff10;
 }
 
 /* Scope custom materials to the hardware inside the artwork. The surrounding

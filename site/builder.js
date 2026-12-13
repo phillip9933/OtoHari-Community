@@ -12,7 +12,6 @@ import {
   bundle,
   maxBytes,
 } from './variants.js';
-import { likeButton } from './likes.js';
 import { repo } from './community.js';
 import { showTransfer, appearanceNote } from './transfer.js';
 import { projects } from './projects.js';
@@ -36,8 +35,6 @@ const textParts = ['title', 'artist', 'album', 'text', 'heading'];
 const bars = ['timeline', 'seek'];
 const history = [],
   future = [];
-const published = new Map();
-let originKey = null;
 const templates = new Map(),
   themes = new Map();
 let target = phone(false),
@@ -89,7 +86,6 @@ function persist() {
         phone: model,
         theme: $('#theme').value,
         background: $('#background').value,
-        origin: originKey,
         revision: 3,
       }),
     );
@@ -109,14 +105,12 @@ function snapshot() {
     selected,
     cover,
     project,
-    origin: originKey,
     theme: $('#theme').value,
     background: $('#background').value,
   };
 }
 function restore(state) {
   variants = state.variants;
-  originKey = templates.has(state.origin) ? state.origin : null;
   target = state.target;
   wide = isWide(target);
   model = deviceModel(target, state.model || model);
@@ -143,7 +137,6 @@ function commit(
   theme = $('#theme').value,
   key = target,
   group,
-  origin = originKey,
   background = $('#background').value,
 ) {
   try {
@@ -174,7 +167,6 @@ function commit(
     variants: layouts,
     target: key,
     model,
-    origin,
     selected: id,
     cover: sample,
     project: ref,
@@ -211,17 +203,7 @@ function startLayout(data, key = target, ref = null) {
   const group = data.variants;
   if (!resolve(group, key)) key = first(group) || key;
   const next = group[resolve(group, key)] || blank();
-  commit(
-    next,
-    selection(next),
-    data.cover,
-    ref,
-    data.theme,
-    key,
-    group,
-    data.origin ?? null,
-    data.background,
-  );
+  commit(next, selection(next), data.cover, ref, data.theme, key, group, data.background);
 }
 function selection(data) {
   return data.sections.find((s) => s.id === 'player-title')?.id || data.sections[0]?.id || '';
@@ -341,7 +323,7 @@ $('#variantAction').onclick = () => {
   }
   const group = { ...variants };
   delete group[target];
-  startLayout({ variants: group, cover, origin: originKey }, target, project);
+  startLayout({ variants: group, cover }, target, project);
 };
 function renderVariants() {
   const keys = targets.filter((key) => variants[key]);
@@ -466,7 +448,6 @@ function saveDialog() {
       const saved = projects(localStorage).save(
         {
           name: name.value,
-          origin: originKey,
           variants,
           target: resolve(variants, target) ? target : first(variants),
           cover,
@@ -648,18 +629,7 @@ function choose(id) {
   highlight();
   properties();
 }
-function renderLikes() {
-  const source = published.get(originKey);
-  const theme = published.get($('#theme').value);
-  for (const [selector, design] of [
-    ['#layoutLike', source],
-    ['#themeLike', theme === source ? null : theme],
-  ]) {
-    $(selector).innerHTML = likeButton(design, true);
-  }
-}
 function render() {
-  renderLikes();
   const sections = layout.sections;
   groupPresets();
   renderVariants();
@@ -1365,7 +1335,6 @@ async function start() {
         const theme = previews[d.id][d.versions.at(-1).version].theme;
         validateTheme(theme);
         themes.set(d.id, theme);
-        published.set(d.id, d);
         $('#theme').add(new Option(d.name, d.id));
       }
       if (d.kind === 'theme') continue;
@@ -1382,9 +1351,7 @@ async function start() {
           themes.set(theme, palette);
           $('#theme').add(new Option(d.name + ' · pack v' + version.version, theme));
         }
-        if (!d.archived) published.set(key, d);
         templates.set(key, {
-          origin: key,
           listed: !d.archived && version === d.versions.at(-1),
           variants: data,
           cover: d.cover,
@@ -1399,12 +1366,6 @@ async function start() {
 
   const fromGallery = templates.get(query.get('design') + '@' + query.get('v'));
   if (query.has('design') && !fromGallery) error = 'That gallery version is unavailable.';
-  if (draft && draft.origin === undefined && first(draft.variants)) {
-    draft.origin =
-      [...templates.values()].find(
-        (t) => JSON.stringify(draft.variants) === JSON.stringify(t.variants),
-      )?.origin || null;
-  }
   const starter = templates.values().next().value;
   const requested = query.get('target');
   const galleryKey =

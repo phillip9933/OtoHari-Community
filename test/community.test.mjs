@@ -43,7 +43,7 @@ test('large layouts get an explicit QR size error with file fallback', async () 
   await assert.rejects(qrPayload(layout), /too large.*JSON/);
 });
 test('profile links follow the numeric owner across renames, excluding other accounts', () => {
-  const first = { ...designs[0], ownerId: 17, author: 'alice', likes: 3, downloads: 4 };
+  const first = { ...designs[0], ownerId: 17, author: 'alice', downloads: 4 };
   const second = { ...first, author: 'renamed', versions: [{ date: '2026-12-14' }] };
   const other = { ...first, ownerId: 22 };
   const entries = [first, second, other];
@@ -51,7 +51,6 @@ test('profile links follow the numeric owner across renames, excluding other acc
   const result = profile(entries, '17');
   assert.equal(result.author, 'renamed');
   assert.deepEqual(result.entries, [second, first]);
-  assert.equal(result.likes, 6);
   assert.equal(result.downloads, 8);
   assert.equal(profile(entries, '99'), null);
   assert.equal(

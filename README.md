@@ -2,7 +2,7 @@
 
 [Browse the gallery](https://phillip9933.github.io/OtoHari-Community/) to find player layouts, app themes and matching packs for [OtoHari](https://github.com/phillip9933/OtoHari).
 
-Anyone can browse, like, bookmark and download designs without signing in. You need a GitHub account to submit a design or publish an update.
+Anyone can browse, bookmark and download designs without signing in. You need a GitHub account to submit a design or publish an update.
 
 Choose **Standard**, **Cassette**, **Record** or **CD** to filter player layouts and design packs. Style follows the artwork on the selected device. A design with different styles on different screens can appear in several filters.
 
@@ -36,7 +36,7 @@ The browser generates the code locally. Anyone who scans it can read the layout,
 
 ## Creators and reports
 
-Click a creator’s name to see all their published layouts, themes and packs, with total likes and file downloads. Use **Copy profile link** to share the page. See the [OtoHari profile](https://phillip9933.github.io/OtoHari-Community/#/creator/otohari) for the built-in designs.
+Click a creator’s name to see all their published layouts, themes and packs, with total file downloads. Use **Copy profile link** to share the page. See the [OtoHari profile](https://phillip9933.github.io/OtoHari-Community/#/creator/otohari) for the built-in designs.
 
 To flag a problem, open the affected design, select the version, then choose **Report a design**. Complete the GitHub form for maintainer review. Reports and usernames are public. Leave out personal information and private files.
 
@@ -44,9 +44,9 @@ To flag a problem, open the affected design, select the version, then choose **R
 
 Open **Submit a design** in the gallery or use the [GitHub submission form](https://github.com/phillip9933/OtoHari-Community/issues/new?template=design.yml). Use **Submit to GitHub** in the builder to copy the layout and paste it into Files, or attach your layout JSON, theme JSON or both. Choose **Layout target** for a single file. A variants file carries its own device targets. A revision keeps any omitted targets and the shared theme. GitHub submissions are public. Remove any personal details from your files before sharing them. Every submission gets a manual review. The built-in layouts and themes come from the app. The previews use fictional tracks and original illustrations. Previews approximate the layout and may differ from your device.
 
-Open **My submissions** in the gallery to sign in on GitHub and find published designs by username. Use [your issues](https://github.com/phillip9933/OtoHari-Community/issues?q=is%3Aissue%20author%3A%40me) to track your requests and edit pending submissions. To update a published design, open its page, choose **Submit an edit or new version**, and use your original GitHub account. Describe the change and attach any replacement files. For edits to the name or description alone, enter “unchanged” in Files. Each approved revision keeps the original link, likes and download history. The original link always opens the latest version. Select a version before choosing **Copy link** to share that specific revision.
+Open **My submissions** in the gallery to sign in on GitHub and find published designs by username. Use [your issues](https://github.com/phillip9933/OtoHari-Community/issues?q=is%3Aissue%20author%3A%40me) to track your requests and edit pending submissions. To update a published design, open its page, choose **Submit an edit or new version**, and use your original GitHub account. Describe the change and attach any replacement files. For edits to the name or description alone, enter “unchanged” in Files. Each approved revision keeps the original link and download history. The original link always opens the latest version. Select a version before choosing **Copy link** to share that specific revision.
 
-Tap the heart on a gallery card, in the detail view or beside a starting layout or preview theme in the builder. Each tap counts and cannot be undone. [Nice](https://github.com/GoodEggStudios/nice/blob/main/docs/API.md) handles repeat likes with abuse limits. The site sends the counter ID, tap count and page address without query parameters or fragments when you tap. A pack shares one counter. When editing a private copy, the like goes to the named original. Local drafts do not have their own public like count. Bookmarks stay in your browser. The download counter adds up file downloads across versions. Downloading both files in a pack counts twice. Previews, QR transfers and theme copies use separate data and do not increment downloads. Counts refresh on publication and about every two hours.
+Bookmarks stay in your browser. The download counter adds up file downloads across versions. Downloading both files in a pack counts twice. Previews, QR transfers and theme copies use separate data and do not increment downloads. Counts refresh on publication and about every two hours.
 
 ## Import a design
 
@@ -64,7 +64,7 @@ node scripts/build.mjs
 python3 -m http.server --bind 127.0.0.1 -d dist 8842
 ```
 
-Visit http://127.0.0.1:8842/. Local builds use local downloads and omit live Nice buttons. See [the maintainer guide](MAINTAINING.md) for review and publication.
+Visit http://127.0.0.1:8842/. Local builds serve the files locally and show zero downloads. See [the maintainer guide](MAINTAINING.md) for review and publication.
 
 The OtoHari logo uses outlined Adwaita Sans lettering. The [font license](site/adwaita-sans-OFL.txt) accompanies it.
 

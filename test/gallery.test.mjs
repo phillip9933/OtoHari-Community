@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readCatalog } from '../scripts/catalog.mjs';
 import { validateLayout, validateTheme, parseFile, validateMetadata } from '../site/validate.js';
-import { verifyAsset } from '../scripts/github.mjs';
+import { sync, verifyAsset } from '../scripts/github.mjs';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,6 +21,47 @@ test('download files have unique names and packs contain both formats', () => {
         names.add(a.name);
       }
     }
+});
+test('refresh totals use only gallery release downloads across files and revisions', async (t) => {
+  const originalToken = process.env.GH_TOKEN;
+  process.env.GH_TOKEN = 'test';
+  t.after(() => {
+    if (originalToken === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = originalToken;
+  });
+  const asset = (name) => ({ name, bytes: 10, sha256: 'abc' });
+  const rows = [
+    { versions: [{ assets: [asset('phone'), asset('tv')] }, { assets: [asset('revision')] }] },
+    { versions: [{ assets: [asset('theme')] }] },
+  ];
+  const files = ['phone', 'tv', 'revision', 'theme', 'unused'].map((name, i) => ({
+    name,
+    state: 'uploaded',
+    size: 10,
+    digest: 'sha256:abc',
+    download_count: i + 1,
+    browser_download_url: 'https://example.org/' + name,
+  }));
+  const root = 'https://api.github.com/repos/phillip9933/OtoHari-Community/releases';
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.method, 'GET');
+    const path = url.split('?')[0];
+    if (path === root) return Response.json([{ tag_name: 'gallery', id: 42 }]);
+    assert.equal(path, root + '/42/assets');
+    return Response.json(files);
+  });
+  for (const mode of [false, true]) {
+    await sync(rows, mode);
+    assert.deepEqual(
+      rows.map((d) => d.downloads),
+      [6, 4],
+    );
+    assert.deepEqual(
+      rows[0].versions[0].assets.map((a) => a.downloads),
+      [1, 2],
+    );
+    assert.equal(rows[1].versions[0].assets[0].url, 'https://example.org/theme');
+  }
 });
 test('overlapping, duplicate and out of bounds controls are rejected', () => {
   const a = layout.sections[0];
