@@ -9,7 +9,7 @@ const all = [...designs, ...archived];
 assert.equal(new Set(all.map((d) => d.id)).size, all.length, 'Design IDs cannot be reused');
 const mode = process.argv[2] ?? 'local';
 assert(['publish', 'refresh', 'local'].includes(mode));
-if (mode !== 'local') await sync(all, mode === 'publish');
+if (mode !== 'local') await sync(all, mode === 'publish', designs);
 cpSync('site', 'dist', { recursive: true });
 const previews = {};
 for (const d of all) {

@@ -1,3 +1,4 @@
+import { syncNice } from './nice.mjs';
 import { repo, home } from './catalog.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -34,7 +35,7 @@ export function verifyAsset(remote, local) {
     'Published file differs from source. Add a new version instead of changing ' + local.name,
   );
 }
-export async function sync(designs, publish) {
+export async function sync(designs, publish, active = designs) {
   assert(process.env.GH_TOKEN, 'Missing GitHub token');
   const issues = (await list('/issues?state=all')).filter(
     (i) => i.user.login === 'github-actions[bot]' && !i.pull_request,
@@ -52,21 +53,9 @@ export async function sync(designs, publish) {
   const files = await list(path);
   for (const d of designs) {
     const marker = '<!-- gallery:' + d.id + ' -->';
-    let issue = issues.find((i) => i.body?.startsWith(marker));
-    if (!issue && publish)
-      issue = await request('/issues', {
-        title: 'Gallery · ' + d.name,
-        body:
-          marker +
-          '\n\n[View this design](' +
-          home +
-          '#' +
-          d.id +
-          ')\n\nUse the heart reaction on this post to like the design. Your like carries over to future versions.',
-      });
-    assert(issue, 'Missing gallery issue for ' + d.id);
-    d.issue = issue.number;
-    d.likes = issue.reactions.heart;
+    const issue = issues.find((i) => i.body?.startsWith(marker));
+    if (issue) d.issue = issue.number;
+    d.likes = issue?.reactions.heart ?? 0;
     d.downloads = 0;
     for (const version of d.versions)
       for (const a of version.assets) {
@@ -80,4 +69,5 @@ export async function sync(designs, publish) {
         d.downloads += a.downloads;
       }
   }
+  await syncNice(active, releases, list, request);
 }
